@@ -396,6 +396,21 @@ class LightTest(unittest.TestCase):
         asyncio.run(light.async_turn_on(color_temp_kelvin=6500, brightness=255))
         self.assertEqual(coordinator.sent[-1], {96: 100, 97: 100})
 
+    def test_icon_tint_for_cool_light(self):
+        coordinator = FakeCoordinator(make_state(model={96: 100, 97: 100}))
+        light = ElicaLight(coordinator)
+        self.assertEqual(light.extra_state_attributes["rgb_color"], (173, 216, 230))
+
+    def test_icon_tint_for_warm_light(self):
+        coordinator = FakeCoordinator(make_state(model={96: 100, 97: 0}))
+        light = ElicaLight(coordinator)
+        self.assertEqual(light.extra_state_attributes["rgb_color"], (255, 170, 80))
+
+    def test_no_icon_tint_when_off(self):
+        coordinator = FakeCoordinator(make_state(model={96: 0, 97: 100}))
+        light = ElicaLight(coordinator)
+        self.assertNotIn("rgb_color", light.extra_state_attributes)
+
 
 if __name__ == "__main__":
     unittest.main()

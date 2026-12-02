@@ -58,7 +58,9 @@ exercises it against a local fake HTTP server.
   range. Keep the raw value in the capability and expose Kelvin to HA. Home
   Assistant rejects `ColorMode.BRIGHTNESS` together with any other mode: a
   color-temp light must advertise `{ColorMode.COLOR_TEMP}` only; brightness is
-  implied.
+  implied. The light overrides `rgb_color` in `extra_state_attributes` only for
+  the dashboard icon tint (warm -> white -> light blue); keep the real raw value
+  and `color_temp_kelvin` authoritative.
 - `coordinator.async_send` keeps pending command values and does **not** refresh
   immediately: the cloud REST read can lag and would overwrite optimistic state.
   MQTT (or the delayed fallback refresh) confirms the command.

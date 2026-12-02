@@ -25,6 +25,10 @@ from .const import (
 from .coordinator import ElicaCoordinator
 from .entity import ElicaEntity
 
+LIGHT_ICON_WARM_RGB = (255, 170, 80)
+LIGHT_ICON_NEUTRAL_RGB = (255, 255, 255)
+LIGHT_ICON_COOL_RGB = (173, 216, 230)
+
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     data = hass.data["elica_connect"][entry.entry_id]
@@ -86,6 +90,36 @@ class ElicaLight(ElicaEntity, LightEntity):
         raw = max(0, min(100, int(raw)))
         span = LIGHT_COLOR_TEMP_MAX_KELVIN - LIGHT_COLOR_TEMP_MIN_KELVIN
         return int(round(LIGHT_COLOR_TEMP_MIN_KELVIN + raw / 100 * span))
+
+    def _icon_rgb_color(self) -> tuple[int, int, int] | None:
+        """Return a display tint for the dashboard icon.
+
+        Home Assistant colors a color-temp light icon from its derived RGB.
+        At 6500 K that is almost white, which makes an on light look off. Use a
+        warm -> white -> light-blue display tint instead; the real light state
+        and color temperature remain unchanged.
+        """
+        raw = self.capability(ATTR_LIGHT_COLOR_TEMP)
+        if raw is None:
+            return None
+        ratio = max(0, min(100, int(raw))) / 100
+        if ratio <= 0.5:
+            start, end = LIGHT_ICON_WARM_RGB, LIGHT_ICON_NEUTRAL_RGB
+            mix = ratio / 0.5
+        else:
+            start, end = LIGHT_ICON_NEUTRAL_RGB, LIGHT_ICON_COOL_RGB
+            mix = (ratio - 0.5) / 0.5
+        return tuple(int(round(a + (b - a) * mix)) for a, b in zip(start, end))
+
+    @property
+    def extra_state_attributes(self):
+        attributes = self.extra_attributes()
+        if self._supports_color_temp and self.is_on:
+            rgb = self._icon_rgb_color()
+            if rgb is not None:
+                # Display-only override for the tile/light card icon.
+                attributes["rgb_color"] = rgb
+        return attributes
 
     @property
     def effect(self) -> str | None:

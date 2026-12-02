@@ -196,6 +196,8 @@ Release 1.0.4 of the unofficial integration for Elica Connect hoods.
   presets and the light exposes color temperature where supported
 - The light entity registers correctly on models with color temperature
   (Home Assistant requires COLOR_TEMP to stand alone, not BRIGHTNESS+COLOR_TEMP)
+- The dashboard icon is tinted warm -> white -> light blue, so a cold light does
+  not look off
 - AirMatic is only exposed on models whose data model declares it
 
 ## Requirements
