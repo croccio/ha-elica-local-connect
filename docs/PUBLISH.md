@@ -95,11 +95,20 @@ Integrazione Home Assistant (non ufficiale) per cappe Elica Connect: controllo l
 Unofficial Home Assistant integration for Elica Connect hoods: cloud (REST + MQTT) and local Direct Wi-Fi control, fan/light/sensor entities, multi-model support.
 ```
 
-**Topics** (uno per volta, o incollali separati da virgola):
+**Topics** — obbligatori per l'azione HACS (`The repository has no valid topics`):
+su GitHub, nella pagina del repository, clicca l'ingranaggio accanto a *About* e
+aggiungi almeno uno di questi (consigliati tutti):
 
 ```
-home-assistant, hacs, homeassistant-integration, elica, cooker-hood, range-hood, iot, mqtt, custom-component
+home-assistant
+hacs
+integration
+elica
+cooker-hood
 ```
+
+Il controllo passa con **qualsiasi** topic presente; quelli sopra aiutano anche
+la ricerca.
 
 ### Note di release (v1.0.0)
 

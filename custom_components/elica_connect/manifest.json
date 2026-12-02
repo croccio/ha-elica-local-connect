@@ -1,6 +1,10 @@
 {
   "domain": "elica_connect",
   "name": "Elica Connect",
+  "categories": [
+    "appliances_cleaning.cooking",
+    "climate.fans_ventilation"
+  ],
   "codeowners": [
     "@croccio"
   ],
