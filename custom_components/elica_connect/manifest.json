@@ -5,10 +5,10 @@
     "@croccio"
   ],
   "config_flow": true,
-  "documentation": "https://github.com/croccio/elica-connect-ha",
+  "documentation": "https://github.com/croccio/ha-elica-local-connect",
   "integration_type": "hub",
   "iot_class": "cloud_push",
-  "issue_tracker": "https://github.com/croccio/elica-connect-ha/issues",
+  "issue_tracker": "https://github.com/croccio/ha-elica-local-connect/issues",
   "loggers": [
     "custom_components.elica_connect"
   ],

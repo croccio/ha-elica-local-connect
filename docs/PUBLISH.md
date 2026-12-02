@@ -36,7 +36,7 @@ Si rigenerano con `python3 tools/make_icons.py` (nessuna dipendenza esterna).
 
 ## 2. Nome utente e URL (già impostati)
 
-`manifest.json` e i badge del README puntano già a **`croccio/elica-connect-ha`**.
+`manifest.json` e i badge del README puntano già a **`croccio/ha-elica-local-connect`**.
 Se cambi nome al repository, aggiorna questi tre campi:
 
 ```bash
@@ -45,22 +45,32 @@ grep -n "github.com" custom_components/elica_connect/manifest.json
 
 ```json
 "codeowners": ["@croccio"],
-"documentation": "https://github.com/croccio/elica-connect-ha",
-"issue_tracker": "https://github.com/croccio/elica-connect-ha/issues"
+"documentation": "https://github.com/croccio/ha-elica-local-connect",
+"issue_tracker": "https://github.com/croccio/ha-elica-local-connect/issues"
 ```
 
 ## 3. Crea il repository e carica il codice
 
-Crea un repository **pubblico** su GitHub chiamato, per esempio,
-`elica-connect-ha` (niente README automatico: il nostro c'è già).
+Crea un repository **pubblico** su GitHub chiamato `ha-elica-local-connect`
+(niente README, licenza o .gitignore automatici: ci sono già).
+
+Se la cartella **non** è ancora un repository:
 
 ```bash
-cd "percorso/della/cartella"
-
 git init -b main
 git add .
 git commit -m "Elica Connect: integrazione Home Assistant per cappe Elica"
-git remote add origin git@github.com:croccio/elica-connect-ha.git
+```
+
+Poi collega e carica (scegli una delle due):
+
+```bash
+# HTTPS + token (consigliato se non hai chiavi SSH)
+git remote add origin https://github.com/croccio/ha-elica-local-connect.git
+git push -u origin main
+
+# oppure SSH
+git remote add origin git@github.com:croccio/ha-elica-local-connect.git
 git push -u origin main
 ```
 
@@ -78,7 +88,7 @@ git ls-files | wc -l        # atteso: poche decine di file
 Campo **Description** del repository (copia una delle due):
 
 ```
-Integrazione Home Assistant (non ufficiale) per cappe Elica Connect: controllo cloud (REST + MQTT) e locale Direct WiFi, entità fan/luce/sensori e supporto multi-modello.
+Integrazione Home Assistant (non ufficiale) per cappe Elica Connect: controllo locale Direct Wi-Fi e cloud (REST + MQTT), entità fan/luce/sensori e supporto multi-modello.
 ```
 
 ```
@@ -141,7 +151,7 @@ non serve allegare zip.
 
 1. HACS → **Integrazioni**
 2. menu ⋮ → **Custom repositories**
-3. URL: `https://github.com/croccio/elica-connect-ha`
+3. URL: `https://github.com/croccio/ha-elica-local-connect`
 4. Categoria: **Integration** → Aggiungi
 5. Cerca **Elica Connect** → **Download**
 6. Riavvia Home Assistant
@@ -168,7 +178,7 @@ Passi:
 2. Fai una PR su <https://github.com/hacs/default> aggiungendo una riga al file
    `integration`, in ordine alfabetico:
    ```
-   croccio/elica-connect-ha
+   croccio/ha-elica-local-connect
    ```
 3. Attendi la review. Se l'action HACS segnala problemi, il log dice esattamente
    cosa manca.

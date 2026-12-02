@@ -1,7 +1,7 @@
 # Elica Connect per Home Assistant
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz)
-[![Validate](https://github.com/croccio/elica-connect-ha/actions/workflows/validate.yml/badge.svg)](https://github.com/croccio/elica-connect-ha/actions/workflows/validate.yml)
+[![Validate](https://github.com/croccio/ha-elica-local-connect/actions/workflows/validate.yml/badge.svg)](https://github.com/croccio/ha-elica-local-connect/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.8%2B-41BDF5.svg)](https://www.home-assistant.io)
 
@@ -79,7 +79,7 @@ hardcoded per modello.
 ### HACS (consigliata)
 
 1. HACS → **Integrazioni** → menu ⋮ → **Custom repositories**
-2. URL: `https://github.com/croccio/elica-connect-ha`
+2. URL: `https://github.com/croccio/ha-elica-local-connect`
 3. Categoria: **Integration** → Aggiungi
 4. Cerca **Elica Connect** → **Download**
 5. Riavvia Home Assistant
