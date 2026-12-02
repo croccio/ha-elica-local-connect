@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import time
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
@@ -120,6 +122,10 @@ class ElicaCoordinator(DataUpdateCoordinator[ElicaDeviceState]):
         self.direct = direct
         self.mqtt_client: Any = None
         self.schema: DataModel = load(16 if device_id.startswith("snap") else 8)
+        # Values sent recently. A cloud REST read can lag behind a command for a
+        # few seconds, so keep these values until the backend confirms them.
+        self._pending: dict[int, tuple[int, float]] = {}
+        self._refresh_task: asyncio.Task | None = None
         super().__init__(
             hass,
             _LOGGER,
@@ -154,6 +160,7 @@ class ElicaCoordinator(DataUpdateCoordinator[ElicaDeviceState]):
                 continue
         if previous is not None and previous.mqtt_connected is not None and not model:
             model = dict(previous.model)
+        self._apply_pending(model)
 
         filters = device.get("filters") or (previous.filters if previous else [])
         presets = previous.presets if previous else []
@@ -201,6 +208,7 @@ class ElicaCoordinator(DataUpdateCoordinator[ElicaDeviceState]):
         previous = self.data
         if not model and previous is not None:
             model = dict(previous.model)
+        self._apply_pending(model)
 
         info: dict[str, Any] = {}
         try:
@@ -255,6 +263,7 @@ class ElicaCoordinator(DataUpdateCoordinator[ElicaDeviceState]):
             return
         merged = dict(self.data.model)
         merged.update(model)
+        self._apply_pending(merged)
         state = ElicaDeviceState(
             device_id=self.data.device_id,
             cuid=self.data.cuid,
@@ -298,6 +307,9 @@ class ElicaCoordinator(DataUpdateCoordinator[ElicaDeviceState]):
                 )
             )
 
+        for code, value in capabilities.items():
+            self._pending[int(code)] = (int(value), time.monotonic() + 15)
+
         try:
             if self.transport == TRANSPORT_DIRECT and self.direct is not None:
                 await self.direct.send_capabilities(capabilities)
@@ -308,9 +320,31 @@ class ElicaCoordinator(DataUpdateCoordinator[ElicaDeviceState]):
                     capabilities,
                 )
         except (ElicaApiError, ElicaDirectError) as err:
+            for code in capabilities:
+                self._pending.pop(int(code), None)
             raise UpdateFailed(str(err)) from err
 
-        self.hass.async_create_task(self.async_request_refresh())
+        # Do not refresh immediately: the REST API often still returns the
+        # previous state for a few seconds. MQTT will push the new state; this
+        # delayed read is a fallback for Direct mode and missed MQTT messages.
+        if self._refresh_task is not None:
+            self._refresh_task.cancel()
+        self._refresh_task = self.hass.async_create_task(self._async_refresh_after_command())
+
+    def _apply_pending(self, model: dict[int, int]) -> None:
+        """Keep recently sent values until the backend reports them."""
+        now = time.monotonic()
+        for code, (value, deadline) in list(self._pending.items()):
+            if now >= deadline:
+                self._pending.pop(code, None)
+            elif model.get(code) == value:
+                self._pending.pop(code, None)
+            else:
+                model[code] = value
+
+    async def _async_refresh_after_command(self) -> None:
+        await asyncio.sleep(6)
+        await self.async_request_refresh()
 
     async def async_load_presets(self) -> list[dict[str, Any]]:
         if self.api is None:

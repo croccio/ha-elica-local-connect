@@ -162,16 +162,16 @@ The Marketplace catalog requires at least one **full GitHub release**. A tag
 alone is not enough.
 
 The version in `manifest.json` must match the tag. The current version is
-**1.0.2**:
+**1.0.3**:
 
 ```bash
-# manifest.json: "version": "1.0.2"
-git tag v1.0.2
-git push origin v1.0.2
+# manifest.json: "version": "1.0.3"
+git tag v1.0.3
+git push origin v1.0.3
 ```
 
-Then on GitHub: **Releases → Draft a new release** → tag `v1.0.2` → title
-`1.0.2` → description → **Publish release**.
+Then on GitHub: **Releases → Draft a new release** → tag `v1.0.3` → title
+`1.0.3` → description → **Publish release**.
 
 With `"zip_release": false` in `hacs.json`, the Marketplace downloads the
 repository at the release tag. There is no need to attach a zip.
@@ -179,7 +179,7 @@ repository at the release tag. There is no need to attach a zip.
 ### Release notes
 
 ```markdown
-Release 1.0.2 of the unofficial integration for Elica Connect hoods.
+Release 1.0.3 of the unofficial integration for Elica Connect hoods.
 
 ## What it does
 - **Cloud**: login with the Elica account, commands via REST and real-time state via MQTT
@@ -192,6 +192,9 @@ Release 1.0.2 of the unofficial integration for Elica Connect hoods.
 - Services: `set_capability`, `set_preset`, `set_timer`, `reset_filter`,
   `set_auto_light_pause`, `save_support_data`
 - English default and Italian localization
+- Cloud state stays in sync after commands; fan boost levels are explicit
+  presets and the light exposes color temperature where supported
+- AirMatic is only exposed on models whose data model declares it
 
 ## Requirements
 - Home Assistant 2024.8 or later
@@ -222,6 +225,12 @@ When the repository is not in the catalog yet, Home Assistant offers to add it
 as a custom repository. Once it is in the catalog, users can install it without
 the link.
 
+A custom repository card can still show **icon not available** before the
+repository is in the catalog: the Marketplace reads brand images through the
+brands service, which only ingests catalog entries. The local
+`custom_components/elica_connect/brand/` assets are already valid; the icon
+appears after catalog inclusion and the next brands scan.
+
 On **Home Assistant < 2026.11**, HACS can still install it as a custom
 repository:
 
@@ -241,8 +250,11 @@ catalog without a link, open a pull request against
 [`hacs/default`](https://github.com/hacs/default):
 
 1. Fork `hacs/default` and create a branch from `master`.
-2. Add `croccio/ha-elica-local-connect` to the JSON list in the `integration`
-   file, in alphabetical order.
+2. Add this line to the JSON list in the `integration` file, in alphabetical
+   order:
+   ```json
+   "croccio/ha-elica-local-connect"
+   ```
 3. Open the pull request from your personal account, not an organization.
 4. Fill in the template with:
    - a link to the latest full release;
@@ -271,11 +283,11 @@ without notice.
 ## 8. Updates
 
 1. Change the code.
-2. Bump `"version"` in `manifest.json` (for example `1.0.3`).
+2. Bump `"version"` in `manifest.json` (for example `1.0.4`).
 3. Commit, tag and publish a new full release:
    ```bash
    git add -A && git commit -m "Fix: ..."
-   git tag v1.0.3 && git push origin main --tags
+   git tag v1.0.4 && git push origin main --tags
    ```
 4. Create the GitHub release with the same tag.
 5. The catalog is refreshed on its next scheduled scan. HACS also shows the

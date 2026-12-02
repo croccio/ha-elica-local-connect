@@ -95,8 +95,8 @@ The entry is created and the entities appear within a few seconds.
 
 | Entity | Type | Notes |
 |---|---|---|
-| Fan | `fan` | 3-4 speeds, boost, automatic, airmatic |
-| Light | `light` | intensity 0-100%; colour effects too on SNAP models |
+| Fan | `fan` | manual speeds, boost/boost2 presets, automatic, airmatic where supported |
+| Light | `light` | intensity 0-100%; colour temperature where supported; effects on SNAP models |
 | Automatic light | `switch` | only if the model exposes `0x46` |
 | Cleaning mode | `switch` | |
 | Filter alerts | `switch` | diagnostic |

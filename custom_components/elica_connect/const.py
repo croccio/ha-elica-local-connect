@@ -53,6 +53,10 @@ DEFAULT_SCAN_INTERVAL = 60
 MIN_SCAN_INTERVAL = 15
 MQTT_KEEPALIVE = 30
 MAX_SNAP_LED_BRIGHTNESS = 15
+# The cooktop light color temperature is a 0..100 protocol value. Home
+# Assistant exposes Kelvin, so map the protocol range to a practical LED range.
+LIGHT_COLOR_TEMP_MIN_KELVIN = 2700
+LIGHT_COLOR_TEMP_MAX_KELVIN = 6500
 
 # ---------------------------------------------------------------- capability
 # Decimal capability codes (hex keys from the data models).
@@ -151,7 +155,7 @@ DATA_MODELS: dict[int, str] = {
     16: "DM16_SDNAP_V2.json",
 }
 
-# Real speed counts per data model (the JSON range reaches 5 for boost).
+# Fallback manual speed counts when a data model does not declare fan_mode1.
 FAN_SPEED_COUNTS: dict[int, int] = {
     1: 3,
     2: 3,

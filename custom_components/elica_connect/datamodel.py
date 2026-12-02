@@ -83,12 +83,24 @@ class DataModel:
 
     # ------------------------------------------------------------- feature flag
     @property
-    def max_fan_speed(self) -> int:
-        """Selectable speeds.
+    def fan_mode_values(self) -> tuple[int, ...]:
+        """Allowed values of the fan_mode1 bitmask, when declared."""
+        spec = self.fields.get(ATTR_FAN_MODE)
+        return (spec.values or ()) if spec else ()
 
-        The JSON range reaches 5 because it includes boost levels: the real
-        speed count is indicated by the model name (3S1I, 4S1I).
+    @property
+    def max_fan_speed(self) -> int:
+        """Number of manual speeds, excluding boost levels.
+
+        The data model range includes boost positions (for example 1..5 with
+        boost1 at 4 and boost2 at 5). The app derives the manual count by
+        subtracting the boost positions, so do the same here.
         """
+        spec = self.fields.get(ATTR_FAN_SPEED)
+        values = self.fan_mode_values
+        if spec is not None and spec.maximum is not None and values:
+            boosts = int(self.supports_boost1) + int(self.supports_boost2)
+            return max(1, int(spec.maximum) - boosts)
         return FAN_SPEED_COUNTS.get(self.index, 3)
 
     @property
@@ -108,8 +120,25 @@ class DataModel:
         return self.has(ATTR_AMBIENT_INTENSITY)
 
     @property
+    def supports_boost1(self) -> bool:
+        """Whether fan_mode1 declares boost level 1 (4) or its DM10 value (5)."""
+        values = self.fan_mode_values
+        return 4 in values or 5 in values
+
+    @property
+    def supports_boost2(self) -> bool:
+        """Whether fan_mode1 declares boost level 2 (8)."""
+        return 8 in self.fan_mode_values
+
+    @property
     def supports_auto(self) -> bool:
-        return not self.is_snap and self.has(ATTR_FAN_MODE) and not self.has(ATTR_SNAP_MODE)
+        """Whether fan_mode1 declares automatic mode (16)."""
+        return not self.is_snap and 16 in self.fan_mode_values
+
+    @property
+    def supports_airmatic(self) -> bool:
+        """Whether fan_mode1 declares airmatic mode (32)."""
+        return 32 in self.fan_mode_values
 
     @property
     def supports_filters(self) -> bool:

@@ -50,8 +50,8 @@ prerequisites and troubleshooting: [`docs/SETUP.md`](docs/SETUP.md).
 
 | Feature | HA entity | Cloud | Direct |
 |---|---|:--:|:--:|
-| Fan (3-4 speeds, boost, auto, airmatic) | `fan` | ✅ | ✅ |
-| Light (brightness, effects on SNAP models) | `light` | ✅ | ✅ |
+| Fan (manual speeds, boost/boost2 presets, auto, airmatic where supported) | `fan` | ✅ | ✅ |
+| Light (brightness, color temperature where supported, effects on SNAP models) | `light` | ✅ | ✅ |
 | Automatic light | `switch` | ✅ | ✅ |
 | Cleaning mode | `switch` | ✅ | ✅ |
 | Filter alerts | `switch` | ✅ | ✅ |
@@ -67,6 +67,10 @@ prerequisites and troubleshooting: [`docs/SETUP.md`](docs/SETUP.md).
 Entities are created from the **data model** declared by the hood
 (`dataModelIdx`): if a model does not support a feature, the entity is not
 created. There are no hardcoded per-model profiles.
+
+Fan speeds are derived from the data model range minus the boost positions, as
+the app does. Boost levels are exposed as fan presets, not as extra manual
+speeds; AirMatic is only exposed when the data model declares it.
 
 ## Installation
 

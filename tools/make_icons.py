@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract the Elica logo from the APK and generate the HACS brand images.
+"""Extract the Elica logo from the APK and generate the Marketplace brand images.
 
 Requires `assets/brand/elica-wordmark.png` (wordmark mask, white on
 transparent) already extracted with `--extract` from the decompiled APK.

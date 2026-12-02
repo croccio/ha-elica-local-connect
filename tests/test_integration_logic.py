@@ -93,7 +93,8 @@ def install_stubs():
     fan = _module("homeassistant.components.fan", FanEntity=_Permissive)
     fan.FanEntityFeature = enum.IntFlag("FanEntityFeature", "SET_SPEED TURN_ON TURN_OFF PRESET_MODE")
     light = _module("homeassistant.components.light", LightEntity=_Permissive,
-                    ATTR_BRIGHTNESS="brightness", ATTR_EFFECT="effect")
+                    ATTR_BRIGHTNESS="brightness", ATTR_EFFECT="effect",
+                    ATTR_COLOR_TEMP_KELVIN="color_temp_kelvin")
     light.ColorMode = enum.Enum("ColorMode", "BRIGHTNESS COLOR_TEMP")
     light.LightEntityFeature = enum.IntFlag("LightEntityFeature", "EFFECT")
     _module("homeassistant.components.switch", SwitchEntity=_Permissive)
@@ -182,9 +183,15 @@ class DataModelTest(unittest.TestCase):
         self.assertTrue(datamodel.load(7).supports_filters)
         self.assertTrue(datamodel.load(7).supports_auto)
 
-    def test_sky_dome_tre_velocita(self):
+    def test_sky_dome_speed_counts(self):
         self.assertEqual(datamodel.load(7).max_fan_speed, 3)
         self.assertEqual(datamodel.load(4).max_fan_speed, 3)
+        self.assertEqual(datamodel.load(6).max_fan_speed, 4)
+
+    def test_airmatic_only_where_declared(self):
+        self.assertFalse(datamodel.load(7).supports_airmatic)
+        self.assertTrue(datamodel.load(9).supports_airmatic)
+        self.assertTrue(datamodel.load(7).supports_boost2)
 
     def test_snap_e_diverso(self):
         snap = datamodel.load(16)
@@ -311,12 +318,40 @@ class FanTest(unittest.TestCase):
         asyncio.run(fan.async_set_percentage(70))
         self.assertEqual(coordinator.sent[-1], {64: 1, 110: 2})
 
-    def test_boost_al_100_percento(self):
+    def test_full_speed_is_manual_not_boost(self):
         fan, coordinator = self._fan({64: 1, 110: 1})
         import asyncio
 
         asyncio.run(fan.async_set_percentage(100))
-        self.assertEqual(coordinator.sent[-1][64], const.FAN_MODE_BOOST1)
+        self.assertEqual(coordinator.sent[-1], {64: 1, 110: 3})
+
+    def test_dm7_has_four_manual_speeds(self):
+        coordinator = FakeCoordinator(make_state(index=6, model={64: 1, 110: 1}))
+        fan = ElicaFan(coordinator)
+        import asyncio
+
+        self.assertEqual(fan.speed_count, 4)
+        asyncio.run(fan.async_set_percentage(100))
+        self.assertEqual(coordinator.sent[-1], {64: 1, 110: 4})
+
+    def test_preset_modes_follow_data_model(self):
+        fan, _ = self._fan({64: 1, 110: 1})
+        self.assertIn("boost", fan.preset_modes)
+        self.assertIn("boost2", fan.preset_modes)
+        self.assertIn("auto", fan.preset_modes)
+        self.assertNotIn("airmatic", fan.preset_modes)
+
+    def test_airmatic_preset_is_only_exposed_when_supported(self):
+        fan, _ = self._fan({64: 1, 110: 1})
+        self.assertNotIn("airmatic", fan.preset_modes)
+
+        coordinator = FakeCoordinator(make_state(index=9, model={64: 32, 110: 1}))
+        airmatic = ElicaFan(coordinator)
+        import asyncio
+
+        self.assertIn("airmatic", airmatic.preset_modes)
+        asyncio.run(airmatic.async_set_preset_mode("airmatic"))
+        self.assertEqual(coordinator.sent[-1], {64: 32})
 
     def test_off_manda_zero(self):
         fan, coordinator = self._fan({64: 4, 110: 3})
@@ -348,6 +383,15 @@ class LightTest(unittest.TestCase):
 
         asyncio.run(light.async_turn_on(brightness=255))
         self.assertEqual(coordinator.sent[-1], {96: 100})
+
+    def test_colore_luce(self):
+        coordinator = FakeCoordinator(make_state(model={96: 50, 97: 25}))
+        light = ElicaLight(coordinator)
+        import asyncio
+
+        self.assertEqual(light.color_temp_kelvin, 3650)
+        asyncio.run(light.async_turn_on(color_temp_kelvin=6500, brightness=255))
+        self.assertEqual(coordinator.sent[-1], {96: 100, 97: 100})
 
 
 if __name__ == "__main__":
@@ -462,6 +506,28 @@ class PlatformSetupTest(unittest.TestCase):
         entities = self._run("select")
         keys = {entity._key for entity in entities}
         self.assertIn("snap_mode", keys)
+
+
+class PendingStateTest(unittest.TestCase):
+    def test_pending_value_wins_over_stale_cloud(self):
+        import time
+        from custom_components.elica_connect.coordinator import ElicaCoordinator
+
+        coordinator = object.__new__(ElicaCoordinator)
+        coordinator._pending = {96: (0, time.monotonic() + 10)}
+        model = {96: 100, 110: 2}
+        coordinator._apply_pending(model)
+        self.assertEqual(model[96], 0)
+
+    def test_pending_value_clears_when_confirmed(self):
+        import time
+        from custom_components.elica_connect.coordinator import ElicaCoordinator
+
+        coordinator = object.__new__(ElicaCoordinator)
+        coordinator._pending = {96: (0, time.monotonic() + 10)}
+        model = {96: 0}
+        coordinator._apply_pending(model)
+        self.assertNotIn(96, coordinator._pending)
 
 
 class SchemaGuessTest(unittest.TestCase):

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS,
+    ATTR_COLOR_TEMP_KELVIN,
     ATTR_EFFECT,
     ColorMode,
     LightEntity,
@@ -11,10 +12,13 @@ from homeassistant.components.light import (
 )
 
 from .const import (
+    ATTR_LIGHT_COLOR_TEMP,
     ATTR_LIGHT_INTENSITY,
     ATTR_SNAP_LED_BRIGHTNESS,
     ATTR_SNAP_LED_MODE,
     ATTR_SNAP_LED_ON,
+    LIGHT_COLOR_TEMP_MAX_KELVIN,
+    LIGHT_COLOR_TEMP_MIN_KELVIN,
     MAX_SNAP_LED_BRIGHTNESS,
     SNAP_LED_MODES,
 )
@@ -37,8 +41,15 @@ class ElicaLight(ElicaEntity, LightEntity):
 
     def __init__(self, coordinator: ElicaCoordinator) -> None:
         super().__init__(coordinator, "light", translation_key="light")
+        schema = coordinator.data.schema if coordinator.data else None
+        self._supports_color_temp = bool(schema and schema.supports_color_temp)
         self._attr_supported_color_modes = {ColorMode.BRIGHTNESS}
-        if coordinator.data and coordinator.data.schema.is_snap:
+        if self._supports_color_temp:
+            self._attr_supported_color_modes.add(ColorMode.COLOR_TEMP)
+            self._attr_color_mode = ColorMode.COLOR_TEMP
+            self._attr_min_color_temp_kelvin = LIGHT_COLOR_TEMP_MIN_KELVIN
+            self._attr_max_color_temp_kelvin = LIGHT_COLOR_TEMP_MAX_KELVIN
+        if schema and schema.is_snap:
             self._attr_supported_features = LightEntityFeature.EFFECT
             self._attr_effect_list = list(SNAP_LED_MODES.values())
 
@@ -63,6 +74,17 @@ class ElicaLight(ElicaEntity, LightEntity):
         return int(round(raw / 100 * 255))
 
     @property
+    def color_temp_kelvin(self) -> int | None:
+        if not self._supports_color_temp:
+            return None
+        raw = self.capability(ATTR_LIGHT_COLOR_TEMP)
+        if raw is None:
+            return None
+        raw = max(0, min(100, int(raw)))
+        span = LIGHT_COLOR_TEMP_MAX_KELVIN - LIGHT_COLOR_TEMP_MIN_KELVIN
+        return int(round(LIGHT_COLOR_TEMP_MIN_KELVIN + raw / 100 * span))
+
+    @property
     def effect(self) -> str | None:
         if not self._schema.is_snap:
             return None
@@ -70,6 +92,7 @@ class ElicaLight(ElicaEntity, LightEntity):
 
     async def async_turn_on(self, **kwargs) -> None:
         brightness = kwargs.get(ATTR_BRIGHTNESS)
+        color_temp = kwargs.get(ATTR_COLOR_TEMP_KELVIN)
         effect = kwargs.get(ATTR_EFFECT)
 
         if self._schema.is_snap:
@@ -88,11 +111,17 @@ class ElicaLight(ElicaEntity, LightEntity):
             await self._send(caps)
             return
 
+        caps: dict[int, int] = {}
         if brightness is not None:
-            level = max(1, min(100, int(round(brightness / 255 * 100))))
-        else:
-            level = 100
-        await self._send({ATTR_LIGHT_INTENSITY: level})
+            caps[ATTR_LIGHT_INTENSITY] = max(1, min(100, int(round(brightness / 255 * 100))))
+        elif not self.is_on:
+            caps[ATTR_LIGHT_INTENSITY] = 100
+        if color_temp is not None and self._supports_color_temp:
+            span = LIGHT_COLOR_TEMP_MAX_KELVIN - LIGHT_COLOR_TEMP_MIN_KELVIN
+            raw = int(round((color_temp - LIGHT_COLOR_TEMP_MIN_KELVIN) / span * 100))
+            caps[ATTR_LIGHT_COLOR_TEMP] = max(0, min(100, raw))
+        if caps:
+            await self._send(caps)
 
     async def async_turn_off(self, **kwargs) -> None:
         if self._schema.is_snap:

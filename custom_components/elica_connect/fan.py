@@ -26,6 +26,7 @@ _LOGGER = logging.getLogger(__name__)
 
 PRESET_MANUAL = "manual"
 PRESET_BOOST = "boost"
+PRESET_BOOST2 = "boost2"
 PRESET_AUTO = "auto"
 PRESET_AIRMATIC = "airmatic"
 
@@ -70,16 +71,28 @@ class ElicaFan(ElicaEntity, FanEntity):
     def _mode_code(self) -> int:
         return ATTR_SNAP_MODE if self._schema.is_snap else ATTR_FAN_MODE
 
+    def _airmatic_mode(self, mode: int) -> int:
+        """Preserve the airmatic bit when changing speed, as the app does."""
+        current = self.capability(ATTR_FAN_MODE, 0) or 0
+        if self._schema.supports_airmatic and current & FAN_MODE_AIRMATIC:
+            return mode | FAN_MODE_AIRMATIC
+        return mode
+
     @property
     def speed_count(self) -> int:
         return max(1, self.coordinator.data.max_fan_speed)
 
     @property
     def preset_modes(self) -> list[str]:
-        modes = [PRESET_MANUAL, PRESET_BOOST]
-        if self._schema.supports_auto:
-            modes.append(PRESET_AUTO)
+        modes = [PRESET_MANUAL]
+        if self._schema.supports_boost1:
+            modes.append(PRESET_BOOST)
+        if self._schema.supports_boost2:
+            modes.append(PRESET_BOOST2)
+        if self._schema.supports_airmatic:
             modes.append(PRESET_AIRMATIC)
+        elif self._schema.supports_auto:
+            modes.append(PRESET_AUTO)
         return modes
 
     @property
@@ -107,12 +120,14 @@ class ElicaFan(ElicaEntity, FanEntity):
         if self._schema.is_snap:
             return None
         mode = self.capability(ATTR_FAN_MODE, 0) or 0
-        if mode in BOOST_VALUES:
-            return PRESET_BOOST
-        if mode in AUTO_VALUES:
-            return PRESET_AUTO
-        if mode in AIRMATIC_VALUES:
+        if mode & FAN_MODE_AIRMATIC:
             return PRESET_AIRMATIC
+        if mode & FAN_MODE_BOOST2:
+            return PRESET_BOOST2
+        if mode & FAN_MODE_BOOST1:
+            return PRESET_BOOST
+        if mode & FAN_MODE_AUTO:
+            return PRESET_AUTO
         return PRESET_MANUAL
 
     @property
@@ -140,7 +155,9 @@ class ElicaFan(ElicaEntity, FanEntity):
         if self._schema.is_snap:
             await self._send({ATTR_SNAP_MODE: 0, ATTR_SNAP_FAN_SPEED: 0})
             return
-        await self._send({ATTR_FAN_MODE: FAN_MODE_MANUAL, ATTR_FAN_SPEED: 0})
+        current = self.capability(ATTR_FAN_MODE, 0) or 0
+        mode = FAN_MODE_AIRMATIC if current & FAN_MODE_AIRMATIC else FAN_MODE_MANUAL
+        await self._send({ATTR_FAN_MODE: mode, ATTR_FAN_SPEED: 0})
 
     async def async_set_percentage(self, percentage: int) -> None:
         if percentage <= 0:
@@ -153,15 +170,17 @@ class ElicaFan(ElicaEntity, FanEntity):
                 caps[ATTR_SNAP_MODE] = 2  # manual min: wake the purifier
             await self._send(caps)
             return
-        if percentage >= 100:
-            await self._send({ATTR_FAN_MODE: FAN_MODE_BOOST1, ATTR_FAN_SPEED: self.speed_count})
-            return
-        await self._send({ATTR_FAN_MODE: FAN_MODE_MANUAL, ATTR_FAN_SPEED: speed})
+        await self._send(
+            {ATTR_FAN_MODE: self._airmatic_mode(FAN_MODE_MANUAL), ATTR_FAN_SPEED: speed}
+        )
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         if preset_mode == PRESET_BOOST:
-            mode = FAN_MODE_BOOST1_DM10 if self.coordinator.data.data_model_idx == 9 else FAN_MODE_BOOST1
-            await self._send({ATTR_FAN_MODE: mode})
+            mode = FAN_MODE_BOOST1_DM10 if 5 in self._schema.fan_mode_values else FAN_MODE_BOOST1
+            await self._send({ATTR_FAN_MODE: self._airmatic_mode(mode)})
+            return
+        if preset_mode == PRESET_BOOST2:
+            await self._send({ATTR_FAN_MODE: self._airmatic_mode(FAN_MODE_BOOST2)})
             return
         if preset_mode == PRESET_AUTO:
             await self._send({ATTR_FAN_MODE: FAN_MODE_AUTO})

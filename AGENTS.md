@@ -50,6 +50,15 @@ exercises it against a local fake HTTP server.
   them and `const.py`; don't invent codes.
 - `TRANSPORT_CLOUD` and `TRANSPORT_DIRECT` are independent: cloud-only features
   (presets, filter reset) must remain unavailable/guarded for Direct.
+- Fan speed count is derived from the data model: `fan_speed.max` minus the
+  declared boost positions. Boost/boost2 are presets, not manual speeds; AirMatic
+  is only exposed when `fan_mode1` includes value 32. Do not hardcode per-model
+  speed lists.
+- The light color temperature protocol is 0..100; `light.py` maps it to a Kelvin
+  range. Keep the raw value in the capability and expose Kelvin to HA.
+- `coordinator.async_send` keeps pending command values and does **not** refresh
+  immediately: the cloud REST read can lag and would overwrite optimistic state.
+  MQTT (or the delayed fallback refresh) confirms the command.
 - `BASIC_AUTH`, `DIRECT_LEVEL_PASSWORD` and `DIRECT_USER_PASSWORD` are protocol
   constants extracted from the Android app, not user secrets. Do not move them
   to config and do not log them.
