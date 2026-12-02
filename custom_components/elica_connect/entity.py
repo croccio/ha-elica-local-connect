@@ -1,4 +1,4 @@
-"""Entità base per Elica Connect."""
+"""Base entity for Elica Connect."""
 
 from __future__ import annotations
 
@@ -12,17 +12,25 @@ from .coordinator import ElicaCoordinator
 
 
 class ElicaEntity(CoordinatorEntity[ElicaCoordinator]):
-    """Base comune: un'entità è sempre legata a un device del coordinator."""
+    """Common base: every entity belongs to a device handled by a coordinator."""
 
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator: ElicaCoordinator, key: str, name: str | None = None) -> None:
+    def __init__(
+        self,
+        coordinator: ElicaCoordinator,
+        key: str,
+        name: str | None = None,
+        translation_key: str | None = None,
+    ) -> None:
         super().__init__(coordinator)
         self._key = key
         state = coordinator.data
         identifier = (state.device_id if state else coordinator.device_id) or coordinator.entry.entry_id
         self._attr_unique_id = f"{DOMAIN}_{identifier}_{key}"
-        if name is not None:
+        if translation_key is not None:
+            self._attr_translation_key = translation_key
+        elif name is not None:
             self._attr_name = name
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, str(identifier))},
@@ -61,8 +69,8 @@ class ElicaEntity(CoordinatorEntity[ElicaCoordinator]):
             "data_model": state.schema.description,
             "data_model_idx": state.data_model_idx,
             "transport": self.coordinator.transport,
-            "data_model_dedotto": state.schema_inferred,
+            "data_model_inferred": state.schema_inferred,
         }
         if state.unknown_capabilities:
-            attributes["capability_non_mappate"] = list(state.unknown_capabilities)
+            attributes["unmapped_capabilities"] = list(state.unknown_capabilities)
         return attributes

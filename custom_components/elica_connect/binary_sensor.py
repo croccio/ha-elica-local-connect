@@ -1,4 +1,4 @@
-"""Binary sensor: connettività cloud/MQTT e stato filtri."""
+"""Binary sensor: cloud/MQTT connectivity and filter status."""
 
 from __future__ import annotations
 
@@ -29,8 +29,7 @@ class ElicaConnectivity(ElicaEntity, BinarySensorEntity):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, coordinator: ElicaCoordinator) -> None:
-        super().__init__(coordinator, "cloud_connected", "Connessione")
-        self._attr_name = "Connessione cappa"
+        super().__init__(coordinator, "cloud_connected", translation_key="cloud_connected")
 
     @property
     def is_on(self) -> bool:
@@ -43,8 +42,7 @@ class ElicaMqttConnectivity(ElicaEntity, BinarySensorEntity):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, coordinator: ElicaCoordinator) -> None:
-        super().__init__(coordinator, "mqtt_connected", "MQTT")
-        self._attr_name = "MQTT connesso"
+        super().__init__(coordinator, "mqtt_connected", translation_key="mqtt_connected")
 
     @property
     def is_on(self) -> bool:

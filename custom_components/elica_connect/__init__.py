@@ -1,4 +1,4 @@
-"""Integrazione Home Assistant per le cappe Elica Connect."""
+"""Home Assistant integration for Elica Connect hoods."""
 
 from __future__ import annotations
 
@@ -73,20 +73,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         try:
             await api.async_ensure_token()
         except ElicaApiError as err:
-            _LOGGER.error("login Elica fallito: %s", err)
+            _LOGGER.error("Elica login failed: %s", err)
             return False
 
         try:
             devices = {str(dev.get("id")): dev for dev in await api.get_devices()}
         except ElicaApiError as err:
-            _LOGGER.error("lettura device fallita: %s", err)
+            _LOGGER.error("reading devices failed: %s", err)
             return False
 
         selected = entry.data.get(CONF_DEVICES) or list(devices)
         for device_id in selected:
             device = devices.get(str(device_id))
             if device is None:
-                _LOGGER.warning("device %s non presente nell'account, salto", device_id)
+                _LOGGER.warning("device %s is not in the account, skipping", device_id)
                 continue
             coordinator = ElicaCoordinator(
                 hass,
@@ -100,7 +100,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             coordinators[str(device_id)] = coordinator
 
         if not coordinators:
-            _LOGGER.error("nessun device utilizzabile per questo account")
+            _LOGGER.error("no usable device for this account")
             return False
 
         mqtt: ElicaMqttClient | None = None
@@ -138,10 +138,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 def _async_check_data_model(hass: HomeAssistant, coordinator: ElicaCoordinator) -> None:
-    """Segnala in "Riparazioni" quando lo schema del device è dedotto o incompleto.
+    """Report in "Repairs" when the device schema is inferred or incomplete.
 
-    Serve a dire all'utente come recuperare il dato mancante (i codici REFID
-    reali della cappa) invece di lasciarlo con entità silenziosamente mancanti.
+    This tells the user how to recover the missing data (the hood's real REFID
+    codes) instead of silently leaving entities out.
     """
     from homeassistant.helpers import issue_registry as ir
 
@@ -160,14 +160,14 @@ def _async_check_data_model(hass: HomeAssistant, coordinator: ElicaCoordinator) 
         issue_id,
         is_fixable=False,
         severity=ir.IssueSeverity.WARNING,
-        translation_key="data_model_dedotto",
+        translation_key="data_model_inferred",
         translation_placeholders={
             "device": state.name,
             "cuid": state.cuid or "-",
             "prf": state.prf or "-",
-            "modello": state.schema.description or "sconosciuto",
-            "codici": ", ".join(str(code) for code in state.unknown_capabilities) or "nessuno",
-            "comando": "python3 tools/elica_cli.py direct status --json",
+            "model": state.schema.description or "unknown",
+            "codes": ", ".join(str(code) for code in state.unknown_capabilities) or "none",
+            "command": "python3 tools/elica_cli.py direct status --json",
         },
     )
 

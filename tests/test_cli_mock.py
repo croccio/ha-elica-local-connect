@@ -1,4 +1,4 @@
-"""Test del client Elica contro un finto cloud (solo libreria standard).
+"""Elica client tests against a fake cloud (standard library only).
 
     python3 -m unittest discover -s tests -v
 """
@@ -50,7 +50,7 @@ class FakeElica(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(length)
         if self.path.endswith("/oauth/token"):
-            # il client "eiot-app" deve autenticarsi con Basic, come l'app
+            # the "eiot-app" client must authenticate with Basic, like the app
             if self.headers.get("Authorization") != "Basic ZWlvdC1hcHA6VnF3RzFLVEI3N1VlUk91":
                 self._json(401, {"errorBody": {"status": 401, "code": "invalid_client"}})
                 return
@@ -208,7 +208,7 @@ class CliTest(unittest.TestCase):
         finally:
             FakeElica.empty_account = False
         self.assertEqual(code, 0)
-        self.assertIn("nessun device nel cloud", out)
+        self.assertIn("no device in the cloud", out)
         self.assertNotIn("devices//filters", out)
 
     def test_devices_vuoto(self):
@@ -219,7 +219,7 @@ class CliTest(unittest.TestCase):
         finally:
             FakeElica.empty_account = False
         self.assertEqual(code, 0)
-        self.assertIn("nessun device", out)
+        self.assertIn("no device registered in the cloud", out)
 
     def test_probe(self):
         self._run(["login", "--email", "demo@example.com", "--password", "segreta"])

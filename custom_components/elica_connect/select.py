@@ -1,4 +1,4 @@
-"""Select: preset salvati e modalità operativa dei device SNAP."""
+"""Select: saved presets and operating mode for SNAP devices."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ class ElicaSnapModeSelect(ElicaEntity, SelectEntity):
     _attr_icon = "mdi:air-purifier"
 
     def __init__(self, coordinator: ElicaCoordinator) -> None:
-        super().__init__(coordinator, "snap_mode", "Modalità")
+        super().__init__(coordinator, "snap_mode", "Operating mode", translation_key="snap_mode")
         self._attr_options = list(SNAP_MODES.values())
 
     @property
@@ -46,16 +46,16 @@ class ElicaSnapModeSelect(ElicaEntity, SelectEntity):
             if name == option:
                 await self._send({ATTR_SNAP_MODE: value})
                 return
-        raise ValueError(f"modalità sconosciuta: {option}")
+        raise ValueError(f"unknown mode: {option}")
 
 
 class ElicaPresetSelect(ElicaEntity, SelectEntity):
-    """Applica i preset dell'account (gli stessi dell'app)."""
+    """Apply the account presets (the same ones as the app)."""
 
     _attr_icon = "mdi:playlist-play"
 
     def __init__(self, coordinator: ElicaCoordinator) -> None:
-        super().__init__(coordinator, "preset", "Preset")
+        super().__init__(coordinator, "preset", "Preset", translation_key="preset")
         self._attr_options = []
         self._current: str | None = None
 
@@ -67,7 +67,7 @@ class ElicaPresetSelect(ElicaEntity, SelectEntity):
         presets = await self.coordinator.async_load_presets()
         self._attr_options = [str(preset.get("name")) for preset in presets if preset.get("name")]
         if not self._attr_options:
-            self._attr_options = ["nessun preset"]
+            self._attr_options = ["No preset"]
         self.async_write_ha_state()
 
     @property
@@ -84,4 +84,4 @@ class ElicaPresetSelect(ElicaEntity, SelectEntity):
                 self.async_write_ha_state()
                 self.coordinator.hass.async_create_task(self.coordinator.async_request_refresh())
                 return
-        raise ValueError(f"preset sconosciuto: {option}")
+        raise ValueError(f"unknown preset: {option}")

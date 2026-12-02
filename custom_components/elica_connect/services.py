@@ -1,4 +1,4 @@
-"""Servizi aggiuntivi (stesse funzioni dell'app non coperte dalle entità)."""
+"""Additional services (app features not covered by entities)."""
 
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def _find(hass: HomeAssistant, ref: str) -> ElicaCoordinator:
         }
         if needle in values:
             return coordinator
-    raise vol.Invalid(f"device Elica '{ref}' non trovato")
+    raise vol.Invalid(f"Elica device '{ref}' not found")
 
 
 async def async_register_services(hass: HomeAssistant) -> None:
@@ -66,7 +66,7 @@ async def async_register_services(hass: HomeAssistant) -> None:
     async def handle_set_preset(call: ServiceCall) -> None:
         coordinator = _find(hass, call.data[ATTR_DEVICE])
         if coordinator.api is None:
-            raise vol.Invalid("i preset sono disponibili solo con il trasporto cloud")
+            raise vol.Invalid("presets are only available with the cloud transport")
         wanted = str(call.data[ATTR_PRESET])
         presets = await coordinator.async_load_presets()
         for preset in presets:
@@ -74,7 +74,7 @@ async def async_register_services(hass: HomeAssistant) -> None:
                 await coordinator.api.start_preset(int(preset["id"]))
                 await coordinator.async_request_refresh()
                 return
-        raise vol.Invalid(f"preset '{wanted}' non trovato")
+        raise vol.Invalid(f"preset '{wanted}' not found")
 
     async def handle_set_timer(call: ServiceCall) -> None:
         coordinator = _find(hass, call.data[ATTR_DEVICE])
@@ -89,7 +89,7 @@ async def async_register_services(hass: HomeAssistant) -> None:
     async def handle_reset_filter(call: ServiceCall) -> None:
         coordinator = _find(hass, call.data[ATTR_DEVICE])
         if coordinator.api is None:
-            raise vol.Invalid("il reset filtro richiede il cloud Elica")
+            raise vol.Invalid("filter reset requires the Elica cloud")
         device_id = coordinator.data.device_id if coordinator.data else coordinator.device_id
         await coordinator.api.reset_filter(device_id, int(call.data[ATTR_FILTER_ID]))
         await coordinator.async_request_refresh()
@@ -97,7 +97,7 @@ async def async_register_services(hass: HomeAssistant) -> None:
     async def handle_auto_light_pause(call: ServiceCall) -> None:
         coordinator = _find(hass, call.data[ATTR_DEVICE])
         if coordinator.api is None:
-            raise vol.Invalid("la pausa luce automatica richiede il cloud Elica")
+            raise vol.Invalid("automatic light pause requires the Elica cloud")
         device_id = coordinator.data.device_id if coordinator.data else coordinator.device_id
         await coordinator.api.set_auto_light_pause(
             device_id, str(call.data[ATTR_START]), str(call.data[ATTR_END])
@@ -122,7 +122,7 @@ async def async_register_services(hass: HomeAssistant) -> None:
             count += len(payload.get("device") or [])
             await async_notify_support_file(hass, path, len(payload.get("device") or []))
         if not files:
-            raise vol.Invalid("nessun device Elica disponibile")
+            raise vol.Invalid("no Elica device available")
         return {"file": files[-1], "files": files, "devices": count}
 
     hass.services.async_register(

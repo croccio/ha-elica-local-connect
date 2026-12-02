@@ -1,8 +1,8 @@
-"""Lettura dei data model Elica (assets/datamodel/DM*.json).
+"""Read Elica data models (assets/datamodel/DM*.json).
 
-L'integrazione non conosce i singoli modelli: ogni device dichiara un
-``dataModelIdx`` e da qui si ricava quali capability esistono, i range e gli
-enum ammessi.
+The integration does not know individual models: each device declares a
+``dataModelIdx``, which determines the available capabilities, ranges and
+allowed enums.
 """
 
 from __future__ import annotations
@@ -84,10 +84,10 @@ class DataModel:
     # ------------------------------------------------------------- feature flag
     @property
     def max_fan_speed(self) -> int:
-        """Velocità selezionabili.
+        """Selectable speeds.
 
-        Il range nel JSON arriva a 5 perché include i livelli di boost: il
-        numero di velocità reali è indicato dal nome del modello (3S1I, 4S1I).
+        The JSON range reaches 5 because it includes boost levels: the real
+        speed count is indicated by the model name (3S1I, 4S1I).
         """
         return FAN_SPEED_COUNTS.get(self.index, 3)
 
@@ -126,10 +126,10 @@ class DataModel:
 
 @lru_cache(maxsize=32)
 def load(index: int) -> DataModel:
-    """Carica il data model di un device. Se manca, usa un profilo minimo (DM9)."""
+    """Load a device data model. If missing, use a minimal profile (DM9)."""
     filename = DATA_MODELS.get(index)
     if filename is None:
-        # modello sconosciuto: profilo generico cappa a 3 velocità
+        # unknown model: generic 3-speed hood profile
         filename = DATA_MODELS[8]
 
     path = DATA_DIR / filename
@@ -177,22 +177,22 @@ def _load_extended_cached(index: int, codes: tuple[int, ...]) -> DataModel:
 
 
 def load_extended(index: int, codes: object = ()) -> DataModel:
-    """Schema del device arricchito con i codici realmente osservati.
+    """Device schema enriched with the codes actually observed.
 
-    Se la cappa espone un codice che nessun `DM*.json` dichiara, viene comunque
-    creato un campo generico (0-255) così l'entità corrispondente esiste: il
-    nome viene dalla tabella degli attributi, oppure `capability_<n>`.
+    If the hood exposes a code no `DM*.json` declares, a generic field (0-255)
+    is still created so the corresponding entity exists: its name comes from
+    the attribute table, or `capability_<n>`.
     """
     normalized = tuple(sorted({int(code) for code in codes}))
     return _load_extended_cached(int(index), normalized)
 
 
 def guess(model: dict[int, int]) -> tuple[int, float]:
-    """Sceglie il data model che copre meglio i codici osservati.
+    """Choose the data model that best covers the observed codes.
 
-    Serve per il trasporto Direct: la cappa non dichiara ``dataModelIdx``, ma
-    espone i suoi REFID e da quelli si risale allo schema più probabile.
-    Restituisce (indice, punteggio 0..1).
+    Used for the Direct transport: the hood does not declare ``dataModelIdx``,
+    but exposes its REFIDs, from which the most likely schema is derived.
+    Returns (index, score 0..1).
     """
     codes = {int(code) for code in model}
     if not codes:

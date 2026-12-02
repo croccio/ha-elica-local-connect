@@ -20,7 +20,7 @@
       },
       "cloud_devices": {
         "title": "Scegli i device",
-        "description": "Device trovati nell'account: {count}. Inserisci gli id da gestire: {elenco}",
+        "description": "Device trovati nell'account: {count}. Inserisci gli id da gestire: {list}",
         "data": {
           "devices": "ID device"
         }
@@ -34,7 +34,7 @@
       },
       "direct_detected": {
         "title": "Cappa riconosciuta",
-        "description": "Ho letto i dati dalla cappa:\n\n- CUID: `{device}`\n- PRF: `{prf}`\n- codici funzione letti: {codici}\n- schema più simile: **{modello}** (somiglianza {somiglianza})\n- codici non previsti dallo schema: {non_mappati}\n\nPremi **Invia** per salvare. Non serve nessuno script.\n\nSe in futuro una funzione non comparirà in Home Assistant, usa il pulsante **Salva dati di supporto** del dispositivo: crea un file con i codici letti e una notifica ti dice dove trovarlo."
+        "description": "Ho letto i dati dalla cappa:\n\n- CUID: `{device}`\n- PRF: `{prf}`\n- codici funzione letti: {codes}\n- schema più simile: **{model}** (somiglianza {similarity})\n- codici non previsti dallo schema: {unmapped}\n\nPremi **Invia** per salvare. Non serve nessuno script.\n\nSe in futuro una funzione non comparirà in Home Assistant, usa il pulsante **Salva dati di supporto** del dispositivo: crea un file con i codici letti e una notifica ti dice dove trovarlo."
       },
       "direct_choice": {
         "title": "Cappa raggiungibile",
@@ -46,7 +46,7 @@
       },
       "direct_wifi": {
         "title": "Configura la Wi-Fi della cappa",
-        "description": "Reti viste dalla cappa: {reti}\n\nInserisci la rete di casa (2,4 GHz, WPA2). Attenzione: {attenzione}.",
+        "description": "Reti viste dalla cappa: {networks}\n\nInserisci la rete di casa (2,4 GHz, WPA2). Attenzione: {warning}.",
         "data": {
           "wifi_ssid": "Rete",
           "wifi_ssid_manual": "Nome rete (se non in elenco)",
@@ -56,7 +56,7 @@
       },
       "direct_wifi_done": {
         "title": "Configurazione inviata",
-        "description": "La cappa ha ricevuto le credenziali per **{ssid}**.\nStato riportato: `{stato}`.\n\nSe è `CLOUD_CONNECTED` la cappa è online nel cloud: chiudi qui e aggiungi l'integrazione con **Account Elica (cloud)**. Se resta `CONNECTED`, la cappa è sulla tua rete: trova il suo IP e usa la modalità Direct con quell'indirizzo."
+        "description": "La cappa ha ricevuto le credenziali per **{ssid}**.\nStato riportato: `{status}`.\n\nSe è `CLOUD_CONNECTED` la cappa è online nel cloud: chiudi qui e aggiungi l'integrazione con **Account Elica (cloud)**. Se resta `CONNECTED`, la cappa è sulla tua rete: trova il suo IP e usa la modalità Direct con quell'indirizzo."
       },
       "direct_cuid": {
         "title": "Cappa in configurazione",
@@ -67,7 +67,7 @@
       },
       "direct_ap": {
         "title": "Collega Home Assistant alla cappa",
-        "description": "Metti la cappa in configurazione (tieni premuto il tasto Wi-Fi ~3 s) e collega Home Assistant a questa rete:\n\n- **SSID**: `{ssid}`\n- **Password**: `{password}`\n\nSe HA è Home Assistant OS e hai la console:\n`{comando}`\n\nPoi premi **Invia** per verificare che `192.168.1.1` risponda.\n\nNota: collegandoti all'AP della cappa perdi internet, a meno che l'host non abbia una seconda interfaccia."
+        "description": "Metti la cappa in configurazione (tieni premuto il tasto Wi-Fi ~3 s) e collega Home Assistant a questa rete:\n\n- **SSID**: `{ssid}`\n- **Password**: `{password}`\n\nSe HA è Home Assistant OS e hai la console:\n`{command}`\n\nPoi premi **Invia** per verificare che `192.168.1.1` risponda.\n\nNota: collegandoti all'AP della cappa perdi internet, a meno che l'host non abbia una seconda interfaccia."
       }
     },
     "error": {
@@ -126,9 +126,109 @@
     }
   },
   "issues": {
-    "data_model_dedotto": {
+    "data_model_inferred": {
       "title": "Modello della cappa non riconosciuto",
-      "description": "Home Assistant ha dedotto lo schema delle funzioni di **{device}** (CUID `{cuid}`, PRF `{prf}`) dai dati reali: **{modello}**.\n\nCodici riportati dalla cappa ma assenti da quello schema: `{codici}`. Le funzioni che usano quei codici restano senza entità.\n\nPer recuperare il dato vero ed estendere lo schema:\n1. collega il computer all'access point della cappa;\n2. esegui `{comando}`;\n3. apri una segnalazione (o invia il file) con quel JSON: contiene solo codici numerici, nessuna credenziale.\n\nLo stesso comando è elencato nella diagnostica dell'integrazione alla voce `data_model_recovery`."
+      "description": "Home Assistant ha dedotto lo schema delle funzioni di **{device}** (CUID `{cuid}`, PRF `{prf}`) dai dati reali: **{model}**.\n\nCodici riportati dalla cappa ma assenti da quello schema: `{codes}`. Le funzioni che usano quei codici restano senza entità.\n\nPer recuperare il dato vero ed estendere lo schema:\n1. collega il computer all'access point della cappa;\n2. esegui `{command}`;\n3. apri una segnalazione (o invia il file) con quel JSON: contiene solo codici numerici, nessuna credenziale.\n\nLo stesso comando è elencato nella diagnostica dell'integrazione alla voce `data_model_recovery`."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "cloud_connected": {
+        "name": "Connessione cappa"
+      },
+      "mqtt_connected": {
+        "name": "MQTT connesso"
+      }
+    },
+    "button": {
+      "reset_filter": {
+        "name": "Ripristina filtro"
+      },
+      "support_data": {
+        "name": "Salva dati di supporto"
+      }
+    },
+    "light": {
+      "light": {
+        "name": "Luce"
+      }
+    },
+    "number": {
+      "fan_timeout_1": {
+        "name": "Timer ventola 1"
+      },
+      "fan_timeout_2": {
+        "name": "Timer ventola 2"
+      },
+      "light_color_temp": {
+        "name": "Temperatura colore luce"
+      },
+      "ambient_light": {
+        "name": "Luce ambiente"
+      },
+      "led_brightness": {
+        "name": "Intensità LED"
+      }
+    },
+    "select": {
+      "snap_mode": {
+        "name": "Modalità operativa"
+      },
+      "preset": {
+        "name": "Preset"
+      }
+    },
+    "sensor": {
+      "grease_filter": {
+        "name": "Filtro grassi"
+      },
+      "charcoal_filter": {
+        "name": "Filtro carbone"
+      },
+      "fault_main": {
+        "name": "Allarmi"
+      },
+      "fault_ui": {
+        "name": "Allarmi interfaccia"
+      },
+      "air_quality_index": {
+        "name": "Qualità aria"
+      },
+      "snap_air_quality": {
+        "name": "Qualità aria"
+      },
+      "temperature": {
+        "name": "Temperatura"
+      },
+      "humidity": {
+        "name": "Umidità"
+      },
+      "iaq": {
+        "name": "IAQ"
+      },
+      "error_code": {
+        "name": "Codice errore"
+      },
+      "json_status": {
+        "name": "Stato grezzo"
+      }
+    },
+    "switch": {
+      "auto_light": {
+        "name": "Luce automatica"
+      },
+      "filter_alerts": {
+        "name": "Avvisi filtro"
+      },
+      "silent_mode": {
+        "name": "Modalità silenziosa"
+      },
+      "link_mode": {
+        "name": "Collegamento"
+      },
+      "cleaning": {
+        "name": "Modalità pulizia"
+      }
     }
   }
 }

@@ -1,7 +1,7 @@
-"""Test della logica dell'integrazione senza Home Assistant installato.
+"""Integration logic tests without Home Assistant installed.
 
-I moduli Home Assistant sono sostituiti da stub minimi; si verificano le parti
-pure: data model, mapping capability -> entità, parsing MQTT/direct.
+Home Assistant modules are replaced by minimal stubs; only pure parts are
+tested: data model, capability -> entity mapping, MQTT/Direct parsing.
 """
 
 import enum
@@ -20,7 +20,7 @@ class _Feature(enum.IntFlag):
 
 
 class _Permissive:
-    """Oggetto che accetta qualsiasi chiamata (stub di entità/coordinator HA)."""
+    """Object accepting any call (stub for HA entities/coordinators)."""
 
     data = None
 
@@ -384,7 +384,7 @@ class FakeEntry:
 
 
 class PlatformSetupTest(unittest.TestCase):
-    """Verifica che tutte le piattaforme creino entità senza errori."""
+    """Check that every platform creates entities without errors."""
 
     def _harness(self):
         hood = FakeCoordinator(make_state(index=7))
@@ -420,7 +420,7 @@ class PlatformSetupTest(unittest.TestCase):
         entities = self._run("switch")
         self.assertGreaterEqual(len(entities), 3)
         keys = {entity._key for entity in entities}
-        # il DM8 non espone light_mode (0x46): lo switch luce automatica non deve esistere
+        # DM8 does not expose light_mode (0x46): the automatic-light switch must not exist
         self.assertIn("switch_cleaning", keys)
         self.assertIn("switch_filter_alerts", keys)
 
@@ -455,7 +455,7 @@ class PlatformSetupTest(unittest.TestCase):
         entities = self._run("button")
         keys = {entity._key for entity in entities}
         self.assertIn("support_data", keys)
-        self.assertEqual(len(entities), 4)  # 2 reset filtro + 2 "salva dati di supporto"
+        self.assertEqual(len(entities), 4)  # 2 filter resets + 2 "save support data"
         self.assertEqual(len({entity._attr_unique_id for entity in entities}), 4)
 
     def test_select(self):
@@ -465,7 +465,7 @@ class PlatformSetupTest(unittest.TestCase):
 
 
 class SchemaGuessTest(unittest.TestCase):
-    """Il trasporto Direct non dichiara il data model: va dedotto."""
+    """The Direct transport does not declare the data model: it must be inferred."""
 
     def test_cappa_3_velocita(self):
         codes = {
@@ -488,7 +488,7 @@ class SchemaGuessTest(unittest.TestCase):
 
 
 class SupportPayloadTest(unittest.TestCase):
-    """Il file di supporto si scarica da Home Assistant: niente script."""
+    """The support file is downloaded from Home Assistant: no scripts."""
 
     def test_payload_senza_credenziali(self):
         from custom_components.elica_connect.support import build_support_payload
@@ -505,16 +505,16 @@ class SupportPayloadTest(unittest.TestCase):
         self.assertEqual(device["cuid"], "0210000000042")
         self.assertEqual(device["prf"], "PRF0172646A")
         self.assertEqual(device["capabilities"]["110"], 2)
-        self.assertIn("fan_speed", device["capabilities_nomi"].values())
-        # 200 non esiste in nessun DM: deve finire tra i codici non mappati segnalati
-        non_mappati = {item["codice"]: item["nome"] for item in device["codici_non_mappati"]}
-        self.assertEqual(non_mappati.get(200), "capability_200")
-        # 97 (colore luce) invece è dichiarato dal DM8: non è "non mappato"
-        self.assertNotIn(97, non_mappati)
+        self.assertIn("fan_speed", device["capability_names"].values())
+        # 200 does not exist in any DM: it must be reported among unmapped codes
+        unmapped = {item["code"]: item["name"] for item in device["unmapped_codes"]}
+        self.assertEqual(unmapped.get(200), "capability_200")
+        # 97 (light color) is declared by DM8 instead: it is not "unmapped"
+        self.assertNotIn(97, unmapped)
 
 
 class WifiProvisioningTest(unittest.TestCase):
-    """Provisioning Wi-Fi dal config flow (come fa l'app)."""
+    """Wi-Fi provisioning from the config flow (as the app does)."""
 
     def test_parse_ssid_list(self):
         from custom_components.elica_connect.direct import parse_ssids
@@ -559,7 +559,7 @@ class WifiProvisioningTest(unittest.TestCase):
 
 
 class AccessPointTest(unittest.TestCase):
-    """Credenziali dell'AP calcolate dal CUID, come fa l'app."""
+    """AP credentials computed from the CUID, as the app does."""
 
     def test_credenziali(self):
         from custom_components.elica_connect.direct import ap_credentials

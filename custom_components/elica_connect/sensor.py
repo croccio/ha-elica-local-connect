@@ -1,4 +1,4 @@
-"""Sensori: filtri, allarmi, qualità aria, SNAP."""
+"""Sensors: filters, alarms, air quality, SNAP."""
 
 from __future__ import annotations
 
@@ -38,11 +38,12 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaSensor(
                     coordinator,
                     "grease_filter",
-                    "Filtro grassi",
+                    "Grease filter",
                     ATTR_GREASE_FILTER,
                     unit=PERCENTAGE,
                     icon="mdi:air-filter",
                     state_class=SensorStateClass.MEASUREMENT,
+                    translation_key="grease_filter",
                 )
             )
         if schema.has(ATTR_CHARCOAL_FILTER):
@@ -50,11 +51,12 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaSensor(
                     coordinator,
                     "charcoal_filter",
-                    "Filtro carbone",
+                    "Charcoal filter",
                     ATTR_CHARCOAL_FILTER,
                     unit=PERCENTAGE,
                     icon="mdi:air-filter",
                     state_class=SensorStateClass.MEASUREMENT,
+                    translation_key="charcoal_filter",
                 )
             )
         if schema.has(ATTR_FAULT_MAIN):
@@ -62,10 +64,11 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaSensor(
                     coordinator,
                     "fault_main",
-                    "Allarmi",
+                    "Alarms",
                     ATTR_FAULT_MAIN,
                     icon="mdi:alert-circle-outline",
                     entity_category=EntityCategory.DIAGNOSTIC,
+                    translation_key="fault_main",
                 )
             )
         if schema.has(ATTR_FAULT_UI):
@@ -73,10 +76,11 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaSensor(
                     coordinator,
                     "fault_ui",
-                    "Allarmi interfaccia",
+                    "Interface alarms",
                     ATTR_FAULT_UI,
                     icon="mdi:alert-circle-outline",
                     entity_category=EntityCategory.DIAGNOSTIC,
+                    translation_key="fault_ui",
                 )
             )
         if schema.has(ATTR_AIRQUALITY_INDEX):
@@ -84,9 +88,10 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaSensor(
                     coordinator,
                     "air_quality_index",
-                    "Qualità aria",
+                    "Air quality",
                     ATTR_AIRQUALITY_INDEX,
                     icon="mdi:blur",
+                    translation_key="air_quality_index",
                 )
             )
         if schema.has(ATTR_SNAP_AIR_QUALITY):
@@ -94,9 +99,10 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaSensor(
                     coordinator,
                     "snap_air_quality",
-                    "Qualità aria",
+                    "Air quality",
                     ATTR_SNAP_AIR_QUALITY,
                     icon="mdi:blur",
+                    translation_key="snap_air_quality",
                 )
             )
         if schema.has(ATTR_SNAP_TEMPERATURE):
@@ -104,11 +110,12 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaSensor(
                     coordinator,
                     "temperature",
-                    "Temperatura",
+                    "Temperature",
                     ATTR_SNAP_TEMPERATURE,
                     device_class=SensorDeviceClass.TEMPERATURE,
                     unit=UnitOfTemperature.CELSIUS,
                     state_class=SensorStateClass.MEASUREMENT,
+                    translation_key="temperature",
                 )
             )
         if schema.has(ATTR_SNAP_HUMIDITY):
@@ -116,11 +123,12 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaSensor(
                     coordinator,
                     "humidity",
-                    "Umidità",
+                    "Humidity",
                     ATTR_SNAP_HUMIDITY,
                     device_class=SensorDeviceClass.HUMIDITY,
                     unit=PERCENTAGE,
                     state_class=SensorStateClass.MEASUREMENT,
+                    translation_key="humidity",
                 )
             )
         if schema.has(ATTR_SNAP_IAQ):
@@ -131,6 +139,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                     "IAQ",
                     ATTR_SNAP_IAQ,
                     icon="mdi:leaf",
+                    translation_key="iaq",
                 )
             )
         if schema.has(ATTR_SNAP_ERROR):
@@ -138,13 +147,14 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaSensor(
                     coordinator,
                     "error_code",
-                    "Codice errore",
+                    "Error code",
                     ATTR_SNAP_ERROR,
                     icon="mdi:alert",
                     entity_category=EntityCategory.DIAGNOSTIC,
+                    translation_key="error_code",
                 )
             )
-        # codici che nessun data model dichiara: entità generica, così nulla resta invisibile
+        # codes no data model declares: keep a generic entity so nothing stays invisible
         base = state.base_schema
         for code in sorted(state.model):
             if base.has(code):
@@ -164,10 +174,11 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
             ElicaSensor(
                 coordinator,
                 "json_status",
-                "Stato grezzo",
+                "Raw state",
                 None,
                 icon="mdi:code-json",
                 entity_category=EntityCategory.DIAGNOSTIC,
+                translation_key="json_status",
             )
         )
     async_add_entities(entities)
@@ -186,8 +197,9 @@ class ElicaSensor(ElicaEntity, SensorEntity):
         device_class: SensorDeviceClass | None = None,
         state_class: SensorStateClass | None = None,
         entity_category: EntityCategory | None = None,
+        translation_key: str | None = None,
     ) -> None:
-        super().__init__(coordinator, f"sensor_{key}", name)
+        super().__init__(coordinator, f"sensor_{key}", name, translation_key=translation_key)
         self._code = code
         self._attr_native_unit_of_measurement = unit
         self._attr_icon = icon
@@ -213,7 +225,7 @@ class ElicaSensor(ElicaEntity, SensorEntity):
         if self._code is not None and state is not None:
             spec = state.schema.get(self._code)
             if spec is not None:
-                attributes["attributo"] = spec.name
+                attributes["attribute"] = spec.name
                 if spec.is_enum:
-                    attributes["valori_ammessi"] = list(spec.values or ())
+                    attributes["allowed_values"] = list(spec.values or ())
         return attributes

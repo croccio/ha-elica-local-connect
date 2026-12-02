@@ -1,4 +1,4 @@
-"""Entità fan: velocità, boost, automatico, airmatic."""
+"""Fan entity: speed, boost, auto, airmatic."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ class ElicaFan(ElicaEntity, FanEntity):
 
     def __init__(self, coordinator: ElicaCoordinator) -> None:
         super().__init__(coordinator, "fan")
-        self._attr_name = None  # usa il nome del device
+        self._attr_name = None  # use the device name
         self._attr_supported_features = (
             FanEntityFeature.SET_SPEED
             | FanEntityFeature.TURN_ON
@@ -150,7 +150,7 @@ class ElicaFan(ElicaEntity, FanEntity):
         if self._schema.is_snap:
             caps: dict[int, int] = {ATTR_SNAP_FAN_SPEED: speed}
             if not self.is_on:
-                caps[ATTR_SNAP_MODE] = 2  # manual min: sveglia il purificatore
+                caps[ATTR_SNAP_MODE] = 2  # manual min: wake the purifier
             await self._send(caps)
             return
         if percentage >= 100:

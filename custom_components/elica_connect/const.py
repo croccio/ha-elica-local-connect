@@ -1,11 +1,11 @@
-"""Costanti dell'integrazione Elica Connect."""
+"""Elica Connect integration constants."""
 
 from __future__ import annotations
 
 DOMAIN = "elica_connect"
 NAME = "Elica Connect"
 MANUFACTURER = "Elica"
-MODEL_UNKNOWN = "Cappa Elica Connect"
+MODEL_UNKNOWN = "Elica Connect Hood"
 
 CONF_EMAIL = "email"
 CONF_PASSWORD = "password"
@@ -28,7 +28,7 @@ TRANSPORT_CLOUD = "cloud"
 TRANSPORT_DIRECT = "direct"
 
 API_BASE = "https://cloudprod.elica.com"
-# credenziale del client "eiot-app" incorporata nell'app (non è la password utente)
+# "eiot-app" client credential embedded in the app (not the user password)
 BASIC_AUTH = "Basic ZWlvdC1hcHA6VnF3RzFLVEI3N1VlUk91"
 API_LOGIN = "/eiot-api/v1/oauth/token"
 API_DEVICES = "/eiot-api/v1/devices"
@@ -55,7 +55,7 @@ MQTT_KEEPALIVE = 30
 MAX_SNAP_LED_BRIGHTNESS = 15
 
 # ---------------------------------------------------------------- capability
-# Codici decimali delle capability (chiavi esadecimali dei data model).
+# Decimal capability codes (hex keys from the data models).
 ATTR_FAULT_MAIN = 5
 ATTR_FAULT_UI = 6
 ATTR_COOKTOP_TYPE = 11
@@ -107,7 +107,7 @@ FAN_MODE_AIRMATIC_AUTO_BOOST1 = 52
 FAN_MODE_CLEANING = 65
 FAN_MODE_DELAY_OFF = 129
 
-# Modalità operative dei device SNAP
+# SNAP device operating modes
 SNAP_MODES = {
     0: "standby",
     1: "auto",
@@ -137,7 +137,7 @@ SNAP_LED_MODES = {
     28: "green",
 }
 
-# dataModelIdx -> file del data model (IoTUtils.DATA_MODELS_MAP)
+# dataModelIdx -> data model file (IoTUtils.DATA_MODELS_MAP)
 DATA_MODELS: dict[int, str] = {
     1: "DM2_3S1I_L1DIMM-K.json",
     2: "DM3_3S2I_L1DIMM.json",
@@ -151,7 +151,7 @@ DATA_MODELS: dict[int, str] = {
     16: "DM16_SDNAP_V2.json",
 }
 
-# Velocità reali per data model (il range del JSON arriva a 5 per il boost).
+# Real speed counts per data model (the JSON range reaches 5 for boost).
 FAN_SPEED_COUNTS: dict[int, int] = {
     1: 3,
     2: 3,

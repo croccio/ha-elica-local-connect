@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Estrae il logo Elica dall'APK e genera le immagini brand per HACS.
+"""Extract the Elica logo from the APK and generate the HACS brand images.
 
-Richiede `assets/brand/elica-wordmark.png` (mask del wordmark, bianco su
-trasparente) già estratto con `--extract` dall'APK decompilato.
+Requires `assets/brand/elica-wordmark.png` (wordmark mask, white on
+transparent) already extracted with `--extract` from the decompiled APK.
 
-    python3 tools/make_icons.py --extract   # una tantum, dall'APK in decompiled/
-    python3 tools/make_icons.py             # rigenera le icone dai sorgenti
+    python3 tools/make_icons.py --extract   # one-off, from the APK in decompiled/
+    python3 tools/make_icons.py             # regenerate the icons from the sources
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ def read_png(path: Path) -> tuple[int, int, bytes]:
         pos += 12 + length
         if tag == b"IHDR":
             width, height, depth, color = struct.unpack("!IIBB", data[:10])
-            assert depth == 8 and color in (6, 2), "serve PNG RGBA o RGB"
+            assert depth == 8 and color in (6, 2), "RGBA or RGB PNG required"
             channels = 4 if color == 6 else 3
         elif tag == b"IDAT":
             idat += data
@@ -103,7 +103,7 @@ def write_png(path: Path, width: int, height: int, rgba: bytes) -> None:
 
 # ------------------------------------------------------------------ wordmark
 def extract_wordmark() -> None:
-    """Dal foreground dell'icona app ricava il wordmark su trasparente."""
+    """Derive the transparent wordmark from the app icon foreground."""
     width, height, rgba = read_png(APP_LOGO.with_suffix(".png"))
     mask = bytearray(width * height * 4)
     for index in range(width * height):
@@ -111,7 +111,7 @@ def extract_wordmark() -> None:
         lum = (r * 299 + g * 587 + b * 114) // 1000
         alpha = (lum * a) // 255
         mask[index * 4 : index * 4 + 4] = bytes((255, 255, 255, alpha))
-    # ritaglio sul contenuto
+    # crop to the content
     min_x, min_y, max_x, max_y = width, height, 0, 0
     for y in range(height):
         for x in range(width):
@@ -119,7 +119,7 @@ def extract_wordmark() -> None:
                 min_x, max_x = min(min_x, x), max(max_x, x)
                 min_y, max_y = min(min_y, y), max(max_y, y)
     if max_x <= min_x or max_y <= min_y:
-        raise SystemExit("wordmark non trovato nel foreground dell'app")
+        raise SystemExit("wordmark not found in the app foreground")
     cw, ch = max_x - min_x + 1, max_y - min_y + 1
     cropped = bytearray(cw * ch * 4)
     for y in range(ch):
@@ -127,21 +127,21 @@ def extract_wordmark() -> None:
         cropped[y * cw * 4 : (y + 1) * cw * 4] = mask[src : src + cw * 4]
     ASSET.parent.mkdir(parents=True, exist_ok=True)
     write_png(ASSET, cw, ch, bytes(cropped))
-    print(f"wordmark estratto: {ASSET} ({cw}x{ch})")
+    print(f"wordmark extracted: {ASSET} ({cw}x{ch})")
 
 
 def load_wordmark() -> tuple[int, int, bytes]:
     if not ASSET.exists():
         raise SystemExit(
-            "manca assets/brand/elica-wordmark.png: esegui prima "
-            "'python3 tools/make_icons.py --extract' con l'APK decompilato"
+            "missing assets/brand/elica-wordmark.png: first run "
+            "'python3 tools/make_icons.py --extract' with the APK decompiled"
         )
     return read_png(ASSET)
 
 
 # --------------------------------------------------------------- compositing
 def sample(word_w, word_h, pixels, x, y):
-    """Campionamento bilineare della maschera (alpha in [0,1])."""
+    """Bilinear sampling of the mask (alpha in [0,1])."""
     fx = max(0.0, min(word_w - 1.0, x))
     fy = max(0.0, min(word_h - 1.0, y))
     x0, y0 = int(fx), int(fy)
@@ -227,16 +227,16 @@ def make_logo(width: int, height: int, word_w: int, word_h: int, word: bytes) ->
 
 def main() -> int:
     if "--extract" in sys.argv:
-        # il foreground webp va convertito prima con: sips -s format png
+        # the foreground webp must be converted first with: sips -s format png
         extract_wordmark()
     OUT.mkdir(parents=True, exist_ok=True)
     word_w, word_h, word = load_wordmark()
     for size, name in ((256, "icon.png"), (512, "icon@2x.png")):
         write_png(OUT / name, size, size, make_icon(size, word_w, word_h, word))
-        print(f"scritto {name} ({size}x{size})")
+        print(f"wrote {name} ({size}x{size})")
     for (w, h, name) in ((512, 256, "logo.png"), (1024, 512, "logo@2x.png")):
         write_png(OUT / name, w, h, make_logo(w, h, word_w, word_h, word))
-        print(f"scritto {name} ({w}x{h})")
+        print(f"wrote {name} ({w}x{h})")
     return 0
 
 

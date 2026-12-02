@@ -1,7 +1,7 @@
-"""Client HTTP per il cloud Elica (cloudprod.elica.com).
+"""HTTP client for the Elica cloud (cloudprod.elica.com).
 
-Endpoint ricavati dalla decompilazione dell'app 3.2.0:
-vedi ``docs/endpoints.md``.
+Endpoints reconstructed from the 3.2.0 app decompilation:
+see ``docs/endpoints.md``.
 """
 
 from __future__ import annotations
@@ -21,15 +21,15 @@ TIMEOUT = 25
 
 
 class ElicaApiError(Exception):
-    """Errore generico dell'API Elica."""
+    """Generic Elica API error."""
 
 
 class ElicaAuthError(ElicaApiError):
-    """Credenziali non valide o sessione scaduta."""
+    """Invalid credentials or expired session."""
 
 
 class ElicaCloudApi:
-    """Client del cloud Elica (REST + credenziali MQTT)."""
+    """Elica cloud client (REST + MQTT credentials)."""
 
     def __init__(
         self,
@@ -78,7 +78,7 @@ class ElicaCloudApi:
 
     def _apply_token(self, data: dict[str, Any]) -> None:
         if not isinstance(data, dict) or not data.get("access_token"):
-            raise ElicaAuthError(f"risposta di login inattesa: {data!r}")
+            raise ElicaAuthError(f"unexpected login response: {data!r}")
         self.access_token = data["access_token"]
         self.refresh_token = data.get("refresh_token") or self.refresh_token
         self.expires_at = time.time() + float(data.get("expires_in") or 3600)
@@ -95,7 +95,7 @@ class ElicaCloudApi:
                 except ElicaAuthError:
                     raise
                 except ElicaApiError:
-                    _LOGGER.debug("refresh token fallito, nuovo login")
+                    _LOGGER.debug("token refresh failed, logging in again")
                     await self.login()
 
     # --------------------------------------------------------------- request
@@ -111,12 +111,12 @@ class ElicaCloudApi:
             ) as resp:
                 raw = await resp.text()
                 if resp.status in (400, 401, 403):
-                    raise ElicaAuthError(f"autenticazione rifiutata ({resp.status}): {raw[:300]}")
+                    raise ElicaAuthError(f"authentication rejected ({resp.status}): {raw[:300]}")
                 if resp.status >= 400:
-                    raise ElicaApiError(f"HTTP {resp.status} su {url}: {raw[:300]}")
+                    raise ElicaApiError(f"HTTP {resp.status} on {url}: {raw[:300]}")
                 return _unwrap(raw)
         except aiohttp.ClientError as err:
-            raise ElicaApiError(f"connessione al cloud Elica fallita: {err}") from err
+            raise ElicaApiError(f"connection to the Elica cloud failed: {err}") from err
 
     async def _request(self, method: str, path: str, **kwargs: Any) -> Any:
         await self.async_ensure_token()
@@ -135,18 +135,18 @@ class ElicaCloudApi:
                 ) as resp:
                     raw = await resp.text()
                     if resp.status == 401 and attempt == 0:
-                        _LOGGER.debug("token scaduto, provo il refresh")
+                        _LOGGER.debug("token expired, trying refresh")
                         await self.refresh()
                         headers["Authorization"] = f"Bearer {self.access_token}"
                         continue
                     if resp.status in (401, 403):
-                        raise ElicaAuthError(f"non autorizzato ({resp.status}) su {path}")
+                        raise ElicaAuthError(f"unauthorized ({resp.status}) on {path}")
                     if resp.status >= 400:
-                        raise ElicaApiError(f"HTTP {resp.status} su {method} {path}: {raw[:300]}")
+                        raise ElicaApiError(f"HTTP {resp.status} on {method} {path}: {raw[:300]}")
                     return _unwrap(raw)
             except aiohttp.ClientError as err:
-                raise ElicaApiError(f"errore di rete su {path}: {err}") from err
-        raise ElicaAuthError(f"autenticazione non riuscita su {path}")
+                raise ElicaApiError(f"network error on {path}: {err}") from err
+        raise ElicaAuthError(f"authentication failed on {path}")
 
     # --------------------------------------------------------------- devices
     async def get_devices(self) -> list[dict[str, Any]]:
@@ -297,5 +297,5 @@ def _unwrap(raw: str) -> Any:
             code = error.get("status") if isinstance(error, dict) else None
             if code in (401, 403):
                 raise ElicaAuthError(message or "unauthorized")
-            raise ElicaApiError(message or f"errore API: {error}")
+            raise ElicaApiError(message or f"API error: {error}")
     return data

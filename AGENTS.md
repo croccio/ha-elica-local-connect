@@ -52,8 +52,10 @@ exercises it against a local fake HTTP server.
 - `BASIC_AUTH`, `DIRECT_LEVEL_PASSWORD` and `DIRECT_USER_PASSWORD` are protocol
   constants extracted from the Android app, not user secrets. Do not move them
   to config and do not log them.
-- User-facing docs are Italian and README is the public entrypoint; Python
-  identifiers are English but comments/docstrings are Italian. Keep that style.
+- All documentation, code comments/docstrings and user-facing strings are in
+  English. `translations/it.json` is the Italian locale and must stay Italian;
+  Home Assistant selects the language from the instance settings automatically.
+  Localize entity names with `translation_key` (see `entity.py`).
 - Strings exist in `strings.json` and `translations/{en,it}.json`; update all
   three when changing config/options flow text.
 - Release flow is in `docs/PUBLISH.md`: bump `version` in

@@ -1,4 +1,4 @@
-"""Entità light: luce del piano cottura (e LED dei device SNAP)."""
+"""Light entity: cooktop light (and LEDs on SNAP devices)."""
 
 from __future__ import annotations
 
@@ -36,8 +36,7 @@ class ElicaLight(ElicaEntity, LightEntity):
     _attr_color_mode = ColorMode.BRIGHTNESS
 
     def __init__(self, coordinator: ElicaCoordinator) -> None:
-        super().__init__(coordinator, "light")
-        self._attr_name = "Luce"
+        super().__init__(coordinator, "light", translation_key="light")
         self._attr_supported_color_modes = {ColorMode.BRIGHTNESS}
         if coordinator.data and coordinator.data.schema.is_snap:
             self._attr_supported_features = LightEntityFeature.EFFECT

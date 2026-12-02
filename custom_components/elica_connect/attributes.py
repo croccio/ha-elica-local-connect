@@ -1,4 +1,4 @@
-"""Nomi degli attributi Elica, generati dai data model dell'APK."""
+"""Elica attribute names, generated from the APK data models."""
 
 NAME_BY_CODE = {
     5: "fault_warnings_main",
@@ -38,5 +38,5 @@ NAME_BY_CODE = {
 
 
 def name_of(code: int) -> str:
-    """Nome dell'attributo, con fallback per i codici sconosciuti."""
+    """Attribute name, with a fallback for unknown codes."""
     return NAME_BY_CODE.get(int(code), f"capability_{code}")

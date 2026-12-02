@@ -1,7 +1,7 @@
-"""Trasporto locale "Direct WiFi": HTTP verso l'AP della cappa (192.168.1.1).
+"""Local "Direct Wi-Fi" transport: HTTP to the hood AP (192.168.1.1).
 
-Protocollo ricavato da ``BaseDirectWifiRepository`` / ``DirectConnectionConstants``:
-POST JSON su ``/direct_ctrl_parameters`` con CMD/PAYLOAD/AUTH_PWD.
+Protocol reconstructed from ``BaseDirectWifiRepository`` / ``DirectConnectionConstants``:
+JSON POST to ``/direct_ctrl_parameters`` with CMD/PAYLOAD/AUTH_PWD.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ TIMEOUT = 10
 
 
 class ElicaDirectError(Exception):
-    """Errore del protocollo locale."""
+    """Local protocol error."""
 
 
 class ElicaDirectApi:
@@ -63,17 +63,17 @@ class ElicaDirectApi:
                 ) as resp:
                     raw = await resp.text()
                     if resp.status >= 400:
-                        raise ElicaDirectError(f"HTTP {resp.status} su {endpoint}: {raw[:200]}")
+                        raise ElicaDirectError(f"HTTP {resp.status} on {endpoint}: {raw[:200]}")
             except aiohttp.ClientError as err:
-                raise ElicaDirectError(f"cappa non raggiungibile su {url}: {err}") from err
+                raise ElicaDirectError(f"hood unreachable at {url}: {err}") from err
             except asyncio.TimeoutError as err:
-                raise ElicaDirectError(f"timeout su {url}") from err
+                raise ElicaDirectError(f"timeout on {url}") from err
         try:
             import json
 
             return json.loads(raw)
         except ValueError as err:
-            raise ElicaDirectError(f"risposta non JSON da {endpoint}: {raw[:200]}") from err
+            raise ElicaDirectError(f"non-JSON response from {endpoint}: {raw[:200]}") from err
 
     async def get_status(self) -> dict[str, Any]:
         payload = await self._post(
@@ -99,12 +99,12 @@ class ElicaDirectApi:
             return await self._post(DIRECT_INFO, {})
 
     async def scan_ssids(self) -> list[dict[str, Any]]:
-        """Reti Wi-Fi viste dalla cappa (GET /ssid_list)."""
+        """Wi-Fi networks seen by the hood (GET /ssid_list)."""
         payload = await self._get(DIRECT_SSID_LIST)
         return parse_ssids(payload)
 
     async def wifi_status(self) -> str | None:
-        """Stato Wi-Fi corrente (es. CONNECTED, CLOUD_CONNECTED, SOFTAP)."""
+        """Current Wi-Fi state (e.g. CONNECTED, CLOUD_CONNECTED, SOFTAP)."""
         info = await self.get_device_info()
         payload = info.get("payload") if isinstance(info.get("payload"), dict) else info
         status = (payload or {}).get("wifiStatus") or (payload or {}).get("WIFI_STATUS")
@@ -118,7 +118,7 @@ class ElicaDirectApi:
         server_url: str = MQTT_HOST,
         server_port: int = MQTT_PORT,
     ) -> dict[str, Any]:
-        """Invia le credenziali della rete di casa alla cappa (POST /ntwk_parameters)."""
+        """Send the home network credentials to the hood (POST /ntwk_parameters)."""
         body = build_network_payload(ssid, password, auth, server_url, server_port)
         response = await self._post(DIRECT_NETWORK, body)
         _check_result(response)
@@ -134,17 +134,17 @@ class ElicaDirectApi:
                 ) as resp:
                     raw = await resp.text()
                     if resp.status >= 400:
-                        raise ElicaDirectError(f"HTTP {resp.status} su {endpoint}: {raw[:200]}")
+                        raise ElicaDirectError(f"HTTP {resp.status} on {endpoint}: {raw[:200]}")
             except aiohttp.ClientError as err:
-                raise ElicaDirectError(f"cappa non raggiungibile su {url}: {err}") from err
+                raise ElicaDirectError(f"hood unreachable at {url}: {err}") from err
             except asyncio.TimeoutError as err:
-                raise ElicaDirectError(f"timeout su {url}") from err
+                raise ElicaDirectError(f"timeout on {url}") from err
         try:
             import json
 
             return json.loads(raw)
         except ValueError as err:
-            raise ElicaDirectError(f"risposta non JSON da {endpoint}: {raw[:200]}") from err
+            raise ElicaDirectError(f"non-JSON response from {endpoint}: {raw[:200]}") from err
 
     async def get_config(self) -> dict[str, Any]:
         return await self._post(
@@ -157,36 +157,36 @@ class ElicaDirectApi:
 
 
 def _check_result(response: Any) -> None:
-    """La cappa risponde sempre 200: l'esito vero è in RESULT/ERROR."""
+    """The hood always answers 200: the real result is in RESULT/ERROR."""
     if not isinstance(response, dict):
         return
     result = str(response.get("RESULT") or response.get("result") or "").upper()
     if result == "KO":
         error = response.get("ERROR") or response.get("error") or "?"
         reason = response.get("ERROR_REASON") or response.get("error_reason") or "?"
-        raise ElicaDirectError(f"cappa: {error} / {reason}")
+        raise ElicaDirectError(f"hood: {error} / {reason}")
 
 
 def ap_credentials(cuid: str) -> tuple[str, str]:
-    """SSID e password dell'access point della cappa, come li calcola l'app.
+    """Hood access point SSID and password, computed as the app does.
 
-    SSID = "ELICA_" + primi 4 caratteri del CUID
-    password = resto del CUID
+    SSID = "ELICA_" + first 4 characters of the CUID
+    password = rest of the CUID
     """
     value = (cuid or "").strip().upper()
     if len(value) < 6:
-        raise ElicaDirectError("CUID troppo corto: servono almeno 6 caratteri")
+        raise ElicaDirectError("CUID too short: at least 6 characters are required")
     return f"ELICA_{value[:4]}", value[4:]
 
 
 def ap_join_command(cuid: str, interface: str = "wlan0") -> str:
-    """Comando `ha` per collegare Home Assistant OS all'AP della cappa."""
+    """`ha` command to connect Home Assistant OS to the hood AP."""
     ssid, password = ap_credentials(cuid)
     return f'ha network update {interface} --wifi-ssid "{ssid}" --wifi-psk "{password}"'
 
 
 def parse_ssids(payload: Any) -> list[dict[str, Any]]:
-    """Normalizza la risposta di /ssid_list in una lista di reti."""
+    """Normalise the /ssid_list response into a list of networks."""
     networks = []
     raw = payload.get("SSID_LIST") if isinstance(payload, dict) else payload
     if isinstance(raw, str):
@@ -221,7 +221,7 @@ def build_network_payload(
     server_port: int = MQTT_PORT,
     password_field: str = DIRECT_USER_PASSWORD,
 ) -> dict[str, Any]:
-    """Corpo di /ntwk_parameters, identico a quello dell'app."""
+    """Body for /ntwk_parameters, identical to the app."""
     return {
         "SSID": ssid,
         "AUTH": auth or "WPA2",
@@ -234,7 +234,7 @@ def build_network_payload(
 
 
 def parse_status_payload(raw: dict[str, Any]) -> dict[int, int]:
-    """Converte {"PAYLOAD":[{"REFID":110,"VALUE":2}]} in {110: 2}."""
+    """Convert {"PAYLOAD":[{"REFID":110,"VALUE":2}]} to {110: 2}."""
     result: dict[int, int] = {}
     items = raw.get("PAYLOAD")
     if items is None:

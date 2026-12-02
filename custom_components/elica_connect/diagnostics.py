@@ -1,4 +1,4 @@
-"""Diagnostica scaricabile (senza credenziali né seriali)."""
+"""Downloadable diagnostics (without credentials or serial numbers)."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ async def async_get_config_entry_diagnostics(
     for coordinator in (data.get("coordinators") or {}).values():
         state = coordinator.data
         if state is None:
-            devices.append({"device_id": coordinator.device_id, "state": "non disponibile"})
+            devices.append({"device_id": coordinator.device_id, "state": "unavailable"})
             continue
         devices.append(
             {
@@ -50,7 +50,7 @@ async def async_get_config_entry_diagnostics(
                 "transport": coordinator.transport,
                 "capabilities": {str(k): v for k, v in sorted(state.model.items())},
                 "capability_names": {
-                    str(code): (spec.name if spec else "sconosciuto")
+                    str(code): (spec.name if spec else "unknown")
                     for code, spec in ((code, state.schema.get(code)) for code in sorted(state.model))
                 },
                 "filters": [
@@ -87,11 +87,11 @@ async def async_get_config_entry_diagnostics(
 
 
 def _data_model_recovery(hass: HomeAssistant, entry: ConfigEntry, data: dict[str, Any]) -> dict[str, Any]:
-    """Come recuperare il data model quando è dedotto o incompleto.
+    """How to recover the data model when it is inferred or incomplete.
 
-    Il trasporto Direct non dichiara ``dataModelIdx``: se lo schema non copre
-    tutti i codici della cappa, qui ci sono i comandi esatti per estrarre i
-    dati reali e farli aggiungere all'integrazione.
+    The Direct transport does not declare ``dataModelIdx``: if the schema does
+    not cover every hood code, these are the exact commands to extract the real
+    data and have it added to the integration.
     """
     host = entry.data.get(CONF_HOST) or DIRECT_HOST
     transport = entry.data.get(CONF_TRANSPORT)
@@ -110,8 +110,8 @@ def _data_model_recovery(hass: HomeAssistant, entry: ConfigEntry, data: dict[str
                 {
                     "device": state.name,
                     "cuid": state.cuid,
-                    "schema_dedotto": state.schema.description,
-                    "codici_non_mappati": list(state.unknown_capabilities),
+                    "inferred_schema": state.schema.description,
+                    "unmapped_codes": list(state.unknown_capabilities),
                 }
             )
 
@@ -122,12 +122,12 @@ def _data_model_recovery(hass: HomeAssistant, entry: ConfigEntry, data: dict[str
     commands.append("python3 tools/elica_cli.py export")
 
     return {
-        "necessario": bool(inferred),
-        "dettagli": inferred,
-        "comandi": commands,
-        "dove_trovarli": (
-            "gli stessi comandi sono nel repository, cartella tools/; "
-            "il JSON contiene solo codici numerici (REFID/VALUE), nessuna credenziale"
+        "required": bool(inferred),
+        "details": inferred,
+        "commands": commands,
+        "where_to_find_them": (
+            "the same commands are in the repository, tools/ folder; "
+            "the JSON contains only numeric codes (REFID/VALUE), no credentials"
         ),
     }
 

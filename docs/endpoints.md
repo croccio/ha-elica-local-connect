@@ -1,17 +1,17 @@
-# Elica Connect — API non ufficiale
+# Elica Connect — unofficial API
 
-Ricavato dalla decompilazione di `Elica+Connect_3.2.0_APKPure.apk`
-(`com.replyconnect.elica`, build di Reply Connect per Elica S.p.A.).
+Derived from decompiling `Elica+Connect_3.2.0_APKPure.apk`
+(`com.replyconnect.elica`, a Reply Connect build for Elica S.p.A.).
 
-Due canali indipendenti:
+Two independent channels:
 
-| Canale | Base | Uso |
+| Channel | Base | Usage |
 |---|---|---|
-| Cloud | `https://cloudprod.elica.com/` | sempre disponibile, tutti i modelli |
-| MQTT cloud | `tcp://cloudprodmqtt.elica.com:1883` | push dello stato dei device |
-| Direct WiFi (locale) | `http://192.168.1.1:80` (o `https://`) | solo con il telefono/HA collegato all'AP della cappa |
+| Cloud | `https://cloudprod.elica.com/` | always available, all models |
+| Cloud MQTT | `tcp://cloudprodmqtt.elica.com:1883` | device state push |
+| Direct Wi-Fi (local) | `http://192.168.1.1:80` (or `https://`) | only with the phone/HA connected to the hood's AP |
 
-Ambienti (da `ProdConfiguration` / `IotProdServerConfiguration` / `MqttProdConfiguration`):
+Environments (from `ProdConfiguration` / `IotProdServerConfiguration` / `MqttProdConfiguration`):
 
 ```
 prod REST   https://cloudprod.elica.com/
@@ -22,21 +22,21 @@ dev  MQTT   ssl://clouddevmqtt.elica.com:8883
 
 ---
 
-## 1. Autenticazione
+## 1. Authentication
 
 ### POST `/eiot-api/v1/oauth/token`
 
 `application/x-www-form-urlencoded`
 
-| Campo | Valore |
+| Field | Value |
 |---|---|
 | `scope` | `default` |
 | `grant_type` | `password` |
-| `username` | email account |
-| `password` | password account |
-| `app_uuid` | `ANDROID_ID` del telefono (16 hex). Qualsiasi stringa esadecimale va bene |
+| `username` | account email |
+| `password` | account password |
+| `app_uuid` | the phone's `ANDROID_ID` (16 hex). Any hexadecimal string works |
 
-Risposta (`LoginResponsePayload`):
+Response (`LoginResponsePayload`):
 
 ```json
 {
@@ -51,29 +51,29 @@ Risposta (`LoginResponsePayload`):
 }
 ```
 
-- L'header delle chiamate successive è `Authorization: <access_token>`
-  (**senza** prefisso `Bearer`: l'header viene scritto così com'è,
-  `HeadersInterceptor` non aggiunge nulla).
-- `mqtt_usr` / `mqtt_psw` sono le credenziali del broker MQTT.
-- Token in scadenza: `expires_in` secondi, ~12 h.
+- The header of subsequent calls is `Authorization: <access_token>`
+  (**without** the `Bearer` prefix: the header is written as it is,
+  `HeadersInterceptor` adds nothing).
+- `mqtt_usr` / `mqtt_psw` are the MQTT broker credentials.
+- Token expiry: `expires_in` seconds, ~12 h.
 
 ### Refresh
 
-Stesso endpoint, `grant_type=refresh_token`:
+Same endpoint, `grant_type=refresh_token`:
 
 ```
 grant_type=refresh_token&refresh_token=<refresh_token>&app_uuid=<android_id>
 ```
 
-Non c'è un client secret: il "client" è l'app stessa (`scope=default`).
+There is no client secret: the "client" is the app itself (`scope=default`).
 
 ---
 
-## 2. Device
+## 2. Devices
 
 ### GET `/eiot-api/v1/devices`
 
-Lista dei device dell'account. Ogni elemento è un `Device`:
+List of the account's devices. Each item is a `Device`:
 
 ```json
 {
@@ -83,7 +83,7 @@ Lista dei device dell'account. Ogni elemento è un `Device`:
   "prf": "PRF0172646A",
   "code12nc": null,
   "serialNumber": "SN...",
-  "name": "Cucina",
+  "name": "Kitchen",
   "timeZone": "Europe/Rome",
   "iot": true,
   "connected": true,
@@ -107,19 +107,19 @@ Lista dei device dell'account. Ogni elemento è un `Device`:
 
 ### PUT `/eiot-api/v1/devices/{id}`
 
-Rinomina / aggiornamento metadati:
+Rename / metadata update:
 
 ```json
-{ "nickname": "Cucina", "timeZone": "Europe/Rome", "dataModelIdx": 7, ... }
+{ "nickname": "Kitchen", "timeZone": "Europe/Rome", "dataModelIdx": 7, ... }
 ```
 
 ### DELETE `/eiot-api/v1/devices/{id}`
 
-Body richiesto: `{"password": "<password account>"}` (metodo `DELETE` con body).
+Required body: `{"password": "<account password>"}` (`DELETE` method with a body).
 
 ### POST `/eiot-api/v1/devices`
 
-Registrazione di un nuovo device (pairing):
+Registering a new device (pairing):
 
 ```json
 { "code12nc": "...", "cuid": "...", "prf": "...", "serialNumber": "...", "type": "Hood" }
@@ -127,13 +127,13 @@ Registrazione di un nuovo device (pairing):
 
 ### PUT `/eiot-api/v1/devices/{id}` (SNAP)
 
-Per i device `type: "Snap"` l'app usa un payload dedicato
+For `type: "Snap"` devices the app uses a dedicated payload
 (`UpdateSNAPRequestPayload`): `timeZone`, `type`, `nickname`, `configuration`
 (`roomType`, `roomSize`, `roomHeater`).
 
 ---
 
-## 3. Comandi (il cuore dell'app)
+## 3. Commands (the heart of the app)
 
 ### POST `/eiot-api/v1/devices/{id}/commands`
 
@@ -142,46 +142,46 @@ Per i device `type: "Snap"` l'app usa un payload dedicato
   "async": true,
   "capabilities": { "64": 1, "96": 75, "110": 2 },
   "name": "capabilities",
-  "type": "<device.type, es. Hood / Snap>",
+  "type": "<device.type, e.g. Hood / Snap>",
   "timeout": 30000
 }
 ```
 
-- `capabilities`: mappa **codice decimale → valore intero**. I codici sono gli
-  stessi del data model (vedi `protocol.md`): `64` fan mode, `96` intensità luce,
-  `110` velocità ventola, `128` filtro grassi, `160..172` per i modelli SNAP.
-- `type` deve combaciare con `device.type`.
-- Risposta (`CommandsResponsePayload`): `acknowledged`, `running`, `status`,
-  `timedout`, `ts`, `id`, `name`, `device` (stato aggiornato).
+- `capabilities`: **decimal code → integer value** map. The codes are the same as
+  in the data model (see `protocol.md`): `64` fan mode, `96` light intensity,
+  `110` fan speed, `128` grease filter, `160..172` for SNAP models.
+- `type` must match `device.type`.
+- Response (`CommandsResponsePayload`): `acknowledged`, `running`, `status`,
+  `timedout`, `ts`, `id`, `name`, `device` (updated state).
 
-### POST `/eiot-api/v1/devices/{id}/fanTimeout?timeout=<minuti>`
+### POST `/eiot-api/v1/devices/{id}/fanTimeout?timeout=<minutes>`
 
-Timer di spegnimento ventola (minuti).
+Fan switch-off timer (minutes).
 
 ### POST `/eiot-api/v1/devices/{id}/setAutoLightPauseInterval?start=HH:mm&end=HH:mm`
 
-Finestra in cui la luce automatica non si accende.
+Window in which the automatic light does not turn on.
 
 ### POST `/eiot-api/v1/devices/{id}/setSnapTimer?start=HH:mm&end=HH:mm`
 
-Timer programmato per i device SNAP.
+Scheduled timer for SNAP devices.
 
 ### POST `/eiot-api/v1/devices/{id}/setTemperatureUnit?unit=C|F`
 
 ---
 
-## 4. Filtri
+## 4. Filters
 
-| Metodo | Path | Note |
+| Method | Path | Notes |
 |---|---|---|
 | GET | `/eiot-api/v1/devices/{id}/filters` | `FiltersInfoResponsePayload` |
-| GET | `/eiot-api/v1/devices/{id}/installedFilters` | lista `Filter` |
+| GET | `/eiot-api/v1/devices/{id}/installedFilters` | `Filter` list |
 | PUT | `/eiot-api/v1/devices/{id}/filters` | body `{"filters":[{"id","type","saturationAlert","installationDate","efficiencyAlertPercentage"}]}` |
-| POST | `/eiot-api/v1/devices/{id}/resetFilter?filterId=<id>` | reset saturazione |
-| POST | `/eiot-api/v1/devices/{id}/replaceFilter` | sostituzione con filtro acquistabile |
-| POST | `/eiot-api/v1/devices/{id}/editSaturationAlertSettings?filterID=<id>&saturationAlert=<bool>&efficiencyAlertPercentage=<int>` | notifiche |
+| POST | `/eiot-api/v1/devices/{id}/resetFilter?filterId=<id>` | saturation reset |
+| POST | `/eiot-api/v1/devices/{id}/replaceFilter` | replacement with a purchasable filter |
+| POST | `/eiot-api/v1/devices/{id}/editSaturationAlertSettings?filterID=<id>&saturationAlert=<bool>&efficiencyAlertPercentage=<int>` | notifications |
 
-Oggetto `Filter`:
+`Filter` object:
 
 ```json
 {
@@ -203,14 +203,14 @@ Oggetto `Filter`:
 
 ---
 
-## 5. Preset
+## 5. Presets
 
-| Metodo | Path | Note |
+| Method | Path | Notes |
 |---|---|---|
-| GET | `/eiot-api/v1/presets` | preset di sistema + custom |
+| GET | `/eiot-api/v1/presets` | system + custom presets |
 | POST | `/eiot-api/v1/presets` | body `Preset` |
 | DELETE | `/eiot-api/v1/presets?id=<id>` | |
-| POST | `/eiot-api/v1/presets/start?id=<id>` | applica il preset |
+| POST | `/eiot-api/v1/presets/start?id=<id>` | applies the preset |
 
 `Preset`:
 
@@ -219,20 +219,20 @@ Oggetto `Filter`:
   "fields": { "64": 1, "71": 1, "96": 100, "97": 65, "100": 0, "110": 1 } }
 ```
 
-`fields` è una mappa capability → valore, esattamente come `capabilities` dei comandi.
+`fields` is a capability → value map, exactly like the `capabilities` of commands.
 
 ---
 
-## 6. Gruppi (più cappe insieme)
+## 6. Groups (several hoods together)
 
-| Metodo | Path |
+| Method | Path |
 |---|---|
 | GET | `/eiot-api/v1/groups` |
 | POST | `/eiot-api/v1/groups` (body `{"name": "...", "members": [{"deviceId": "..."}]}`) |
 | GET | `/eiot-api/v1/groups/{id}` |
 | PUT | `/eiot-api/v1/groups/{id}` |
 | DELETE | `/eiot-api/v1/groups/{id}` |
-| POST | `/eiot-api/v1/groups/{id}/commands` — stesso payload dei device, risposta `List<CommandsResponsePayload>` |
+| POST | `/eiot-api/v1/groups/{id}/commands` — same payload as devices, response `List<CommandsResponsePayload>` |
 | POST | `/eiot-api/v1/groups/{id}/members` (body `{"deviceId": "..."}`) |
 | POST | `/eiot-api/v1/groups/{id}/members/{deviceId}/remove` |
 
@@ -240,57 +240,58 @@ Oggetto `Filter`:
 
 ## 7. Account
 
-| Metodo | Path | Body |
+| Method | Path | Body |
 |---|---|---|
 | GET | `/eiot-api/v1/me` | — |
-| PUT | `/eiot-api/v1/me` | dati profilo |
-| PUT | `/eiot-api/v1/me/flags` | preferenze notifiche/consensi |
-| POST | `/eiot-api/v1/me/clients` | registrazione push (`RegisterClientRequestPayload`) |
-| POST | `/eiot-api/v1/users` | registrazione account |
-| POST | `/eiot-api/v1/activations` | attivazione account |
-| POST | `/eiot-api/v1/passwords` | reset password |
-| POST | `/eiot-api/v1/pins` | invio PIN |
-| POST | `/eiot-api/v1/support/contactme` | form supporto |
-| GET | `/eiot-api/v1/localizedContent` | contenuti localizzati |
+| PUT | `/eiot-api/v1/me` | profile data |
+| PUT | `/eiot-api/v1/me/flags` | notification/consent preferences |
+| POST | `/eiot-api/v1/me/clients` | push registration (`RegisterClientRequestPayload`) |
+| POST | `/eiot-api/v1/users` | account registration |
+| POST | `/eiot-api/v1/activations` | account activation |
+| POST | `/eiot-api/v1/passwords` | password reset |
+| POST | `/eiot-api/v1/pins` | PIN sending |
+| POST | `/eiot-api/v1/support/contactme` | support form |
+| GET | `/eiot-api/v1/localizedContent` | localized content |
 
 ---
 
-## 8. MQTT (stato in tempo reale)
+## 8. MQTT (real-time state)
 
 - Broker: `tcp://cloudprodmqtt.elica.com:1883`
-- Credenziali: `mqtt_usr` / `mqtt_psw` dalla risposta di login
-- Client id: qualunque (l'app usa l'`ANDROID_ID`)
-- `cleanSession=false`, riconnessione automatica, QoS 1 in subscribe
+- Credentials: `mqtt_usr` / `mqtt_psw` from the login response
+- Client id: any (the app uses the `ANDROID_ID`)
+- `cleanSession=false`, automatic reconnect, QoS 1 on subscribe
 - Topic: **`v1/device/{cuid}/statusjson`**
-- Payload (a volte la cappa manda un array, l'app rimuove `[` e `]` prima del parse):
+- Payload (sometimes the hood sends an array; the app strips `[` and `]` before parsing):
 
 ```json
 { "connected": true, "dataModel": { "64": 1, "96": 75, "110": 2 } }
 ```
 
-`dataModel` sono le capability in tempo reale. È lo stesso dizionario dei comandi.
+`dataModel` holds the capabilities in real time. It is the same dictionary used
+by commands.
 
-## 9. Protocollo Direct WiFi (locale)
+## 9. Direct Wi-Fi protocol (local)
 
-Base: `http://192.168.1.1:80` (`https` se `sessionManager.useHttpsProtocol`).
-Tutte le chiamate sono `POST` JSON.
+Base: `http://192.168.1.1:80` (`https` if `sessionManager.useHttpsProtocol`).
+All calls are JSON `POST`.
 
-| Endpoint | Scopo |
+| Endpoint | Purpose |
 |---|---|
-| `/direct_ctrl_parameters` | comandi e lettura stato |
-| `/direct_cfg_parameters` | configurazione (`GET_CFG` / `SAVE_CFG`) |
-| `/device_info` | info device (cuid, fw, modello) |
-| `/ntwk_parameters` | configurazione rete Wi-Fi |
-| `/service_parameters` | comandi di servizio (password livello Elica) |
-| `/ssid_list` | scansione reti |
+| `/direct_ctrl_parameters` | commands and state read |
+| `/direct_cfg_parameters` | configuration (`GET_CFG` / `SAVE_CFG`) |
+| `/device_info` | device info (cuid, fw, model) |
+| `/ntwk_parameters` | Wi-Fi network configuration |
+| `/service_parameters` | service commands (Elica level password) |
+| `/ssid_list` | network scan |
 
-Lettura stato completa:
+Full state read:
 
 ```json
 { "CMD": "GET_STATUS", "PAYLOAD": "ALL", "AUTH_PWD": "kPVXaU5^ED" }
 ```
 
-Comando:
+Command:
 
 ```json
 { "CMD": "SET_COMMAND",
@@ -298,25 +299,25 @@ Comando:
   "AUTH_PWD": "kPVXaU5^ED" }
 ```
 
-`REFID` è il codice decimale della capability (`0x6E` → 110).
-Risposta:
+`REFID` is the decimal capability code (`0x6E` → 110).
+Response:
 
 ```json
 { "cuid": "...", "result": "OK", "payload": [ { "REFID": 110, "VALUE": 2 } ],
   "wifiStatus": "...", "error": null, "errorReason": null }
 ```
 
-Password hardcoded nell'APK:
+Passwords hardcoded in the APK:
 
-- livello utente (`AUTH_PWD` per `/direct_cfg_parameters`, `/ntwk_parameters`): `yxB)6/Y6vG`
-- livello Elica (`/direct_ctrl_parameters`, `/service_parameters`): `kPVXaU5^ED`
+- user level (`AUTH_PWD` for `/direct_cfg_parameters`, `/ntwk_parameters`): `yxB)6/Y6vG`
+- Elica level (`/direct_ctrl_parameters`, `/service_parameters`): `kPVXaU5^ED`
 
 ---
 
-## 10. Note e incognite
+## 10. Notes and open questions
 
-- Il path `PUT /devices/{id}/filters/{filterId}` non è usato: l'app aggiorna
-  l'intero array con `PUT /devices/{id}/filters`.
-- Non è presente certificate pinning: OkHttp è configurato standard.
-- Le quote/limiti non sono documentati; l'app fa polling manuale, non continuo.
-- Il pairing Wi-Fi usa `/ntwk_parameters` con `{"SSID","AUTH","PSW","SERVER_IP","SERVER_URL","SERVER_PORT","AUTH_PWD"}`.
+- The path `PUT /devices/{id}/filters/{filterId}` is not used: the app updates
+  the whole array with `PUT /devices/{id}/filters`.
+- There is no certificate pinning: OkHttp is configured with defaults.
+- Quotas/limits are not documented; the app polls manually, not continuously.
+- Wi-Fi pairing uses `/ntwk_parameters` with `{"SSID","AUTH","PSW","SERVER_IP","SERVER_URL","SERVER_PORT","AUTH_PWD"}`.

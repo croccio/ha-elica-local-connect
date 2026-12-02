@@ -1,7 +1,7 @@
-"""Client MQTT per lo stato in tempo reale delle cappe.
+"""MQTT client for real-time hood state.
 
-Broker: cloudprodmqtt.elica.com:1883 con le credenziali (mqtt_usr / mqtt_psw)
-restituite dal login. Topic: ``v1/device/{cuid}/statusjson``.
+Broker: cloudprodmqtt.elica.com:1883 with the credentials (mqtt_usr / mqtt_psw)
+returned by login. Topic: ``v1/device/{cuid}/statusjson``.
 """
 
 from __future__ import annotations
@@ -16,9 +16,9 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def parse_payload(raw: str) -> tuple[bool | None, dict[int, int]]:
-    """Estrae (connected, dataModel) dal payload MQTT.
+    """Extract (connected, dataModel) from the MQTT payload.
 
-    La cappa a volte incapsula il JSON in un array: l'app toglie ``[`` e ``]``.
+    The hood sometimes wraps the JSON in an array: the app strips ``[`` and ``]``.
     """
     text = (raw or "").strip()
     if text.startswith("["):
@@ -40,7 +40,7 @@ def parse_payload(raw: str) -> tuple[bool | None, dict[int, int]]:
 
 
 class ElicaMqttClient:
-    """Wrapper paho-mqtt con consegna dei messaggi nel loop di Home Assistant."""
+    """paho-mqtt wrapper delivering messages on the Home Assistant loop."""
 
     def __init__(
         self,
@@ -94,8 +94,8 @@ class ElicaMqttClient:
         try:
             self._client.connect(self._host, self._port, MQTT_KEEPALIVE)
             self._client.loop_start()
-        except Exception as err:  # noqa: BLE001 - il broker può essere irraggiungibile
-            _LOGGER.warning("connessione MQTT fallita (%s:%s): %s", self._host, self._port, err)
+        except Exception as err:  # noqa: BLE001 - the broker may be unreachable
+            _LOGGER.warning("MQTT connection failed (%s:%s): %s", self._host, self._port, err)
 
     async def async_subscribe(self, cuid: str) -> None:
         if not cuid:
@@ -116,9 +116,9 @@ class ElicaMqttClient:
         assert self._client is not None
         try:
             self._client.subscribe(topic, qos=1)
-            _LOGGER.debug("sottoscritto %s", topic)
+            _LOGGER.debug("subscribed to %s", topic)
         except Exception as err:  # noqa: BLE001
-            _LOGGER.debug("subscribe %s fallita: %s", topic, err)
+            _LOGGER.debug("subscribe to %s failed: %s", topic, err)
 
     async def async_disconnect(self) -> None:
         await self._hass.async_add_executor_job(self._disconnect_blocking)
@@ -138,7 +138,7 @@ class ElicaMqttClient:
     # ------------------------------------------------------------- callback
     def _on_connect(self, client, userdata, flags, rc, properties=None) -> None:
         self._connected = True
-        _LOGGER.debug("MQTT connesso (rc=%s)", rc)
+        _LOGGER.debug("MQTT connected (rc=%s)", rc)
         for topic in list(self._topics):
             try:
                 client.subscribe(topic, qos=1)
@@ -147,7 +147,7 @@ class ElicaMqttClient:
 
     def _on_disconnect(self, client, userdata, *args) -> None:
         self._connected = False
-        _LOGGER.debug("MQTT disconnesso")
+        _LOGGER.debug("MQTT disconnected")
 
     def _on_message_raw(self, client, userdata, message) -> None:
         try:
@@ -155,15 +155,15 @@ class ElicaMqttClient:
             topic = message.topic
             connected, model = parse_payload(payload)
         except Exception as err:  # noqa: BLE001
-            _LOGGER.debug("payload MQTT illeggibile: %s", err)
+            _LOGGER.debug("unreadable MQTT payload: %s", err)
             return
         self._hass.loop.call_soon_threadsafe(self._dispatch, topic, connected, model)
 
     def publish(self, topic: str, payload: str) -> None:
-        """Pubblica un comando (da chiamare in executor)."""
+        """Publish a command (call from an executor)."""
         client = self._client
         if client is None:
-            raise RuntimeError("client MQTT non connesso")
+            raise RuntimeError("MQTT client not connected")
         client.publish(topic, payload, qos=1)
 
     async def async_publish(self, topic: str, payload: str) -> None:
@@ -173,4 +173,4 @@ class ElicaMqttClient:
         try:
             self._on_message(topic, connected, model)
         except Exception:  # noqa: BLE001
-            _LOGGER.exception("errore nel gestore MQTT")
+            _LOGGER.exception("error in MQTT handler")

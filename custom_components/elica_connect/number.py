@@ -1,4 +1,4 @@
-"""Number: timer ventola, temperatura colore, luce ambiente, LED SNAP."""
+"""Number: fan timer, color temperature, ambient light, SNAP LEDs."""
 
 from __future__ import annotations
 
@@ -30,12 +30,13 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaNumber(
                     coordinator,
                     "fan_timeout_1",
-                    "Timer ventola 1",
+                    "Fan timer 1",
                     ATTR_FAN_TIMEOUT_1,
                     minimum=0,
                     maximum=255,
                     unit=UnitOfTime.MINUTES,
                     icon="mdi:timer-outline",
+                    translation_key="fan_timeout_1",
                 )
             )
         if schema.has(ATTR_FAN_TIMEOUT_2):
@@ -43,12 +44,13 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaNumber(
                     coordinator,
                     "fan_timeout_2",
-                    "Timer ventola 2",
+                    "Fan timer 2",
                     ATTR_FAN_TIMEOUT_2,
                     minimum=0,
                     maximum=255,
                     unit=UnitOfTime.MINUTES,
                     icon="mdi:timer-outline",
+                    translation_key="fan_timeout_2",
                 )
             )
         if schema.has(ATTR_LIGHT_COLOR_TEMP):
@@ -56,12 +58,13 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaNumber(
                     coordinator,
                     "light_color_temp",
-                    "Temperatura colore luce",
+                    "Light color temperature",
                     ATTR_LIGHT_COLOR_TEMP,
                     minimum=0,
                     maximum=100,
                     unit="%",
                     icon="mdi:thermometer",
+                    translation_key="light_color_temp",
                 )
             )
         if schema.has(ATTR_AMBIENT_INTENSITY):
@@ -69,12 +72,13 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaNumber(
                     coordinator,
                     "ambient_light",
-                    "Luce ambiente",
+                    "Ambient light",
                     ATTR_AMBIENT_INTENSITY,
                     minimum=0,
                     maximum=100,
                     unit="%",
                     icon="mdi:lightbulb-outline",
+                    translation_key="ambient_light",
                 )
             )
         if schema.has(ATTR_SNAP_LED_BRIGHTNESS):
@@ -82,13 +86,14 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaNumber(
                     coordinator,
                     "led_brightness",
-                    "Intensità LED",
+                    "LED brightness",
                     ATTR_SNAP_LED_BRIGHTNESS,
                     minimum=0,
                     maximum=MAX_SNAP_LED_BRIGHTNESS,
                     unit=None,
                     icon="mdi:brightness-6",
                     entity_category=EntityCategory.CONFIG,
+                    translation_key="led_brightness",
                 )
             )
     async_add_entities(entities)
@@ -101,7 +106,7 @@ class ElicaNumber(ElicaEntity, NumberEntity):
         self,
         coordinator: ElicaCoordinator,
         key: str,
-        name: str,
+        name: str | None,
         code: int,
         *,
         minimum: float,
@@ -110,8 +115,9 @@ class ElicaNumber(ElicaEntity, NumberEntity):
         icon: str | None = None,
         step: float = 1,
         entity_category: EntityCategory | None = None,
+        translation_key: str | None = None,
     ) -> None:
-        super().__init__(coordinator, f"number_{key}", name)
+        super().__init__(coordinator, f"number_{key}", name, translation_key=translation_key)
         self._code = code
         self._attr_native_min_value = minimum
         self._attr_native_max_value = maximum

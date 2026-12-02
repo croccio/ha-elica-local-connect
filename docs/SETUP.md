@@ -1,280 +1,282 @@
-# Elica Connect per Home Assistant — guida di configurazione
+# Elica Connect for Home Assistant — setup guide
 
-L'integrazione supporta **due modalità**, indipendenti tra loro. Si sceglie durante
-l'aggiunta dell'integrazione e si possono anche avere entrambe configurate.
+The integration supports **two modes**, independent of each other. You pick one
+while adding the integration, and you can also have both configured.
 
-| | Cloud | Direct WiFi |
+| | Cloud | Direct Wi-Fi |
 |---|---|---|
-| Come parla alla cappa | REST + MQTT (internet) | HTTP verso `192.168.1.1` (rete locale) |
-| Serve internet | sì | no |
-| Dove deve stare HA | ovunque | sulla rete della cappa (vedi §4.2) |
-| Cosa sblocca | tutto: preset, filtri, stato in tempo reale | comandi e stato, senza preset/filtri |
-| Modo dell'app Elica | *Elica Cloud* | *Elica Direct* |
+| How it talks to the hood | REST + MQTT (internet) | HTTP to `192.168.1.1` (local network) |
+| Internet required | yes | no |
+| Where HA must run | anywhere | on the hood's network (see §4.2) |
+| What it unlocks | everything: presets, filters, real-time state | commands and state, without presets/filters |
+| Elica app mode | *Elica Cloud* | *Elica Direct* |
 
 ---
 
-## 1. Requisiti
+## 1. Requirements
 
-- Home Assistant **2024.8** o superiore.
-- **Cloud**: account Elica con il prodotto associato; accesso in uscita a
-  `cloudprod.elica.com:443` e `cloudprodmqtt.elica.com:1883`.
-- **Direct**: rete che permetta a HA di raggiungere `192.168.1.1` (access point
-  della cappa). Nessun accesso a internet richiesto.
-- Se HA gira in una VM su Proxmox con firewall attivo, consentire le due
-  destinazioni sopra (`qm config <vmid> | grep firewall`).
+- Home Assistant **2024.8** or later.
+- **Cloud**: Elica account with the product linked; outbound access to
+  `cloudprod.elica.com:443` and `cloudprodmqtt.elica.com:1883`.
+- **Direct**: a network that lets HA reach `192.168.1.1` (the hood's access
+  point). No internet access required.
+- If HA runs in a VM on Proxmox with an active firewall, allow the two
+  destinations above (`qm config <vmid> | grep firewall`).
 
 ---
 
-## 2. Installazione del componente
+## 2. Installing the component
 
 ### HACS
 
-1. HACS → Integrazioni → menu ⋮ → *Custom repositories*
-2. URL del repository, categoria **Integration** → Aggiungi
-3. Installa **Elica Connect**
-4. Riavvia Home Assistant
+1. HACS → Integrations → ⋮ menu → *Custom repositories*
+2. Repository URL, category **Integration** → Add
+3. Install **Elica Connect**
+4. Restart Home Assistant
 
-### Manuale
+### Manual
 
-1. Copia la cartella `custom_components/elica_connect` in
-   `<config>/custom_components/elica_connect` (il file `manifest.json` deve
-   trovarsi esattamente lì).
-2. Riavvia Home Assistant (*Impostazioni → Sistema → Riavvia*).
-3. Verifica in *Impostazioni → Dispositivi e servizi → Aggiungi integrazione*
-   che compaia **Elica Connect**.
+1. Copy the `custom_components/elica_connect` folder to
+   `<config>/custom_components/elica_connect` (the `manifest.json` file must be
+   exactly there).
+2. Restart Home Assistant (*Settings → System → Restart*).
+3. Check under *Settings → Devices & services → Add integration* that
+   **Elica Connect** shows up.
 
 ---
 
-## 3. Modalità Cloud
+## 3. Cloud mode
 
-### 3.1 Prima di iniziare (sull'app Elica)
+### 3.1 Before you start (in the Elica app)
 
-1. Il prodotto deve essere **associato al tuo account** e visibile nell'app.
-2. Deve risultare **online** (icona connessa), non solo configurato.
-3. Se l'app mostra il prodotto solo in *Elica Direct*, non è nel cloud: in quel
-   caso usa la modalità Direct (§4) oppure riconfiguralo in cloud dall'app.
+1. The product must be **linked to your account** and visible in the app.
+2. It must show as **online** (connected icon), not merely configured.
+3. If the app only lists the product under *Elica Direct*, it is not in the
+   cloud: in that case use Direct mode (§4) or reconfigure it in the cloud from
+   the app.
 
-Verifica rapida dell'account (opzionale, dal repository):
+Quick account check (optional, from the repository):
 
 ```bash
 python3 tools/elica_cli.py login
 python3 tools/elica_cli.py devices
 ```
 
-### 3.2 Aggiunta in Home Assistant
+### 3.2 Adding it in Home Assistant
 
-1. *Impostazioni → Dispositivi e servizi → Aggiungi integrazione*
-2. Cerca **Elica Connect** → scegli **Account Elica (cloud)**
-3. Inserisci:
-   - **Email**: la stessa dell'app
-   - **Password**: la stessa dell'app
-   - **Identificativo app**: opzionale, lascia vuoto
-4. Premi **Invia**: l'integrazione effettua il login e legge l'elenco dispositivi.
-5. Nella schermata successiva seleziona uno o più prodotti da gestire → **Invia**.
+1. *Settings → Devices & services → Add integration*
+2. Search for **Elica Connect** → choose **Elica account (cloud)**
+3. Enter:
+   - **Email**: the same as in the app
+   - **Password**: the same as in the app
+   - **App identifier**: optional, leave it empty
+4. Press **Submit**: the integration logs in and reads the device list.
+5. On the next screen select one or more products to manage → **Submit**.
 
-L'entry viene creata e le entità compaiono entro pochi secondi.
+The entry is created and the entities appear within a few seconds.
 
-### 3.3 Entità create (cloud)
+### 3.3 Entities created (cloud)
 
-| Entità | Tipo | Note |
+| Entity | Type | Notes |
 |---|---|---|
-| Ventola | `fan` | 3-4 velocità, boost, automatico, airmatic |
-| Luce | `light` | intensità 0-100%; sui modelli SNAP anche effetti colore |
-| Luce automatica | `switch` | solo se il modello espone `0x46` |
-| Modalità pulizia | `switch` | |
-| Avvisi filtro | `switch` | diagnostica |
-| Timer ventola 1 / 2 | `number` | minuti |
-| Temperatura colore, luce ambiente | `number` | % |
-| Preset | `select` | i preset dell'account |
-| Reset filtro | `button` | uno per filtro resettabile |
-| Salva dati di supporto | `button` | diagnostica |
-| Filtri grassi/carbone | `sensor` | % efficienza |
-| Allarmi, qualità aria, temperatura, umidità, errori | `sensor` | secondo il modello |
-| Connessione cappa | `binary_sensor` | diagnostica |
-| MQTT connesso | `binary_sensor` | diagnostica, utile per capire se il push funziona |
+| Fan | `fan` | 3-4 speeds, boost, automatic, airmatic |
+| Light | `light` | intensity 0-100%; colour effects too on SNAP models |
+| Automatic light | `switch` | only if the model exposes `0x46` |
+| Cleaning mode | `switch` | |
+| Filter alerts | `switch` | diagnostic |
+| Fan timer 1 / 2 | `number` | minutes |
+| Colour temperature, ambient light | `number` | % |
+| Presets | `select` | the account presets |
+| Reset filter | `button` | one per resettable filter |
+| Save support data | `button` | diagnostic |
+| Grease/charcoal filters | `sensor` | efficiency % |
+| Alarms, air quality, temperature, humidity, errors | `sensor` | depending on the model |
+| Hood connection | `binary_sensor` | diagnostic |
+| MQTT connected | `binary_sensor` | diagnostic, useful to tell whether push works |
 
-### 3.4 Opzioni
+### 3.4 Options
 
-*Integrazione → Configura → Intervallo di aggiornamento (secondi)*.
-Il default è 60 s; il push MQTT rende comunque lo stato immediato.
+*Integration → Configure → Update interval (seconds)*.
+The default is 60 s; MQTT push still makes the state immediate.
 
-### 3.5 Problemi tipici
+### 3.5 Common problems
 
-| Messaggio | Causa | Rimedio |
+| Message | Cause | Remedy |
 |---|---|---|
-| `Credenziali non valide` | email/password errate o account social | usa la password dell'app; se accedi con Apple/Google, imposta una password |
-| `Impossibile contattare il cloud Elica` | rete o firewall | apri `cloudprod.elica.com:443` |
-| `Nessun device associato all'account` | prodotto non associato, oppure è in modalità Direct | associa il prodotto dall'app (cloud) |
-| Entità presenti ma stato fermo | MQTT bloccato | apri `cloudprodmqtt.elica.com:1883`; controlla il `binary_sensor` MQTT |
+| `Invalid credentials.` | wrong email/password or social account | use the app password; if you sign in with Apple/Google, set a password |
+| `Unable to reach the Elica cloud` | network or firewall | open `cloudprod.elica.com:443` |
+| `No device is linked to the account.` | product not linked, or it is in Direct mode | link the product from the app (cloud) |
+| Entities present but state frozen | MQTT blocked | open `cloudprodmqtt.elica.com:1883`; check the MQTT `binary_sensor` |
 
 ---
 
-## 4. Modalità Direct WiFi
+## 4. Direct Wi-Fi mode
 
-In questa modalità la cappa **è un access point**: `192.168.1.1`. HA deve poterla
-raggiungere. Non usa internet e non passa dal cloud.
+In this mode the hood **is an access point**: `192.168.1.1`. HA must be able to
+reach it. It does not use the internet and does not go through the cloud.
 
-### 4.1 Mettere la cappa in Direct
+### 4.1 Putting the hood in Direct
 
-Dall'app Elica: rimuovi il prodotto e riaggiungilo scegliendo **Elica Direct**;
-oppure tieni premuto il **tasto Wi-Fi** della cappa (~3 s) finché il LED lampeggia.
+From the Elica app: remove the product and add it again choosing **Elica
+Direct**; or hold the hood's **Wi-Fi button** down (~3 s) until the LED blinks.
 
-L'access point della cappa **non è aperto**: SSID e password si ricavano dal CUID
-(la stessa formula dell'app):
+The hood's access point **is not open**: the SSID and password are derived from
+the CUID (the same formula as the app):
 
 ```
-SSID     = "ELICA_" + primi 4 caratteri del CUID
-password = resto del CUID
+SSID     = "ELICA_" + first 4 characters of the CUID
+password = rest of the CUID
 
-esempio: CUID A1B2C3D4E5F6
+example: CUID A1B2C3D4E5F6
          SSID     ELICA_A1B2
          password C3D4E5F6
 ```
 
-La configurazione in HA ti mostra questi valori e ti dà il comando pronto:
+The setup in HA shows you these values and gives you the ready-made command:
 
 ```bash
 ha network update wlan0 --wifi-ssid "ELICA_A1B2" --wifi-psk "C3D4E5F6"
 ```
 
-Un'integrazione **non può** cambiare la rete dell'host: il collegamento va fatto
-da *Impostazioni → Sistema → Rete* oppure con il comando qui sopra (HA OS).
+An integration **cannot** change the host's network: the connection has to be
+made from *Settings → System → Network* or with the command above (HA OS).
 
-### 4.2 Rendere raggiungibile `192.168.1.1`
+### 4.2 Making `192.168.1.1` reachable
 
-Scegli **una** di queste soluzioni.
+Pick **one** of these solutions.
 
-**A. Travel router in bridge (consigliata, ~30 €)**
-Il router si collega all'AP della cappa e la espone sulla tua LAN.
-1. Nel travel router: modalità *repeater/WISP* verso `ELICA-xxxx`
-2. La LAN del router deve essere **diversa** da `192.168.1.0/24` (es. `192.168.8.0/24`)
-3. Aggiungi una rotta statica verso `192.168.1.0/24` via IP WAN del router,
-   oppure usa il *port forwarding* verso `192.168.1.1:80`
-4. In HA usa l'indirizzo raggiungibile (es. `192.168.8.2` se il router fa NAT)
+**A. Travel router in bridge mode (recommended, ~€30)**
+The router connects to the hood's AP and exposes it on your LAN.
+1. On the travel router: *repeater/WISP* mode towards `ELICA-xxxx`
+2. The router's LAN must be **different** from `192.168.1.0/24` (e.g. `192.168.8.0/24`)
+3. Add a static route to `192.168.1.0/24` via the router's WAN IP,
+   or use *port forwarding* to `192.168.1.1:80`
+4. In HA use the reachable address (e.g. `192.168.8.2` if the router does NAT)
 
-**B. Seconda interfaccia Wi-Fi sull'host di HA**
-- HA in VM: passa un **dongle USB Wi-Fi** alla VM (Proxmox → Hardware → Add →
-  USB Device) e collegala all'AP della cappa con IP statico **senza gateway**
-  (es. `192.168.1.50/24`) per non dirottare internet.
-- HA in LXC: la Wi-Fi resta sull'host, che fa NAT verso il container.
+**B. A second Wi-Fi interface on the HA host**
+- HA in a VM: pass a **USB Wi-Fi dongle** through to the VM (Proxmox → Hardware →
+  Add → USB Device) and connect it to the hood's AP with a static IP and **no
+  gateway** (e.g. `192.168.1.50/24`) so internet traffic is not hijacked.
+- HA in LXC: the Wi-Fi stays on the host, which does NAT towards the container.
 
-**C. Cappa in cloud mode**: non è possibile. In cloud l'AP è spento: serve la
-modalità Direct.
+**C. Hood in cloud mode**: not possible. In the cloud the AP is off: Direct mode
+is required.
 
-### 4.3 Verifica prima di configurare HA
+### 4.3 Checking before configuring HA
 
-Dal PC collegato alla stessa rete della cappa:
+From a PC connected to the same network as the hood:
 
 ```bash
-cd <cartella del repository>
+cd <repository folder>
 python3 tools/elica_cli.py direct probe
 python3 tools/elica_cli.py direct status
 ```
 
-Deve uscire `risultato: OK` con la tabella `REFID / attributo / valore`.
-Se il file `device_info` risponde ma `status` dà `NOT_AUTHORIZED`, aggiorna il
-repository: la password di servizio è già corretta nelle versioni recenti.
+It must print `result: OK` with the `REFID / attribute / value` table.
+If the `device_info` file responds but `status` returns `NOT_AUTHORIZED`, update
+the repository: the service password is already correct in recent versions.
 
-### 4.4 Configurare la Wi-Fi della cappa dalla configurazione (opzionale)
+### 4.4 Configuring the hood's Wi-Fi from the config flow (optional)
 
-Se la cappa è ancora in modalità configurazione (AP `ELICA-xxxx`), puoi darle le
-credenziali della rete di casa direttamente da HA, come fa l'app:
+If the hood is still in setup mode (AP `ELICA-xxxx`), you can give it your home
+network credentials straight from HA, the way the app does:
 
-1. Inserisci l'indirizzo dell'AP (`192.168.1.1`) e premi **Invia**.
-2. Nella schermata **Cappa raggiungibile** scegli **Configura la rete Wi-Fi della cappa**.
-3. La schermata mostra le reti viste dalla cappa; seleziona la tua (2,4 GHz, WPA2),
-   inserisci la password e conferma. Se la rete non compare, scrivi il nome a mano.
-4. HA invia `POST /ntwk_parameters` e attende fino a 40 secondi che la cappa
-   riporti lo stato.
-5. Esito:
-   - **`CLOUD_CONNECTED`** → la cappa è online nel cloud: l'entry Direct non viene
-     creata, aggiungi l'integrazione con **Account Elica (cloud)** (§3).
-   - **`CONNECTED`** → la cappa è sulla tua rete ma non ha raggiunto il cloud:
-     trova il suo IP e usa la modalità Direct con quell'indirizzo (§4.2, §4.5).
-   - **nessuno stato** → la cappa ha accettato le credenziali ma non risponde più
-     sull'AP: cerca il suo IP nella lista DHCP del router e usa quello.
+1. Enter the AP address (`192.168.1.1`) and press **Submit**.
+2. On the **Hood reachable** screen choose **Configure the hood's Wi-Fi network**.
+3. The screen shows the networks the hood can see; select yours (2.4 GHz, WPA2),
+   enter the password and confirm. If the network is not listed, type the name
+   manually.
+4. HA sends `POST /ntwk_parameters` and waits up to 40 seconds for the hood to
+   report its state.
+5. Result:
+   - **`CLOUD_CONNECTED`** → the hood is online in the cloud: the Direct entry is
+     not created, add the integration with **Elica account (cloud)** (§3).
+   - **`CONNECTED`** → the hood is on your network but did not reach the cloud:
+     find its IP and use Direct mode with that address (§4.2, §4.5).
+   - **no state** → the hood accepted the credentials but no longer answers on
+     the AP: look up its IP in the router's DHCP list and use that.
 
-Attenzione: dopo l'invio la cappa **lascia l'access point**. Se qualcosa va storto
-e non trovi il suo IP, torna in modalità configurazione tenendo premuto il tasto
-Wi-Fi per ~3 secondi.
+Note: after submitting, the hood **leaves the access point**. If something goes
+wrong and you cannot find its IP, go back to setup mode by holding the Wi-Fi
+button for ~3 seconds.
 
-### 4.5 Aggiunta in Home Assistant
+### 4.5 Adding it in Home Assistant
 
-1. *Impostazioni → Dispositivi e servizi → Aggiungi integrazione* → **Elica Connect**
-2. Scegli **Direct WiFi (AP 192.168.1.1)**
-3. Inserisci il **CUID**: la schermata successiva mostra SSID e password dell'AP con
-   il comando `ha network` già compilato
-4. Collega Home Assistant a quella rete, poi premi **Invia** per la verifica
-5. Se vuoi, configura subito la Wi-Fi di casa (vedi §4.4)
-6. Inserisci l'indirizzo raggiungibile da HA:
-   - `192.168.1.1` se HA è sulla rete della cappa
-   - l'IP/NAT del travel router negli altri casi
-4. L'integrazione legge `device_info` e `GET_STATUS` e mostra un riepilogo:
-   CUID, PRF, numero di codici letti, schema più simile e codici non previsti
-5. Premi **Invia** per salvare
+1. *Settings → Devices & services → Add integration* → **Elica Connect**
+2. Choose **Direct Wi-Fi (AP 192.168.1.1)**
+3. Enter the **CUID**: the next screen shows the AP SSID and password with the
+   `ha network` command already filled in
+4. Connect Home Assistant to that network, then press **Submit** for the check
+5. If you want, configure the home Wi-Fi right away (see §4.4)
+6. Enter the address reachable from HA:
+   - `192.168.1.1` if HA is on the hood's network
+   - the travel router's IP/NAT in all other cases
+4. The integration reads `device_info` and `GET_STATUS` and shows a summary:
+   CUID, PRF, number of codes read, closest matching schema and unexpected codes
+5. Press **Submit** to save
 
-### 4.6 Entità create (Direct)
+### 4.6 Entities created (Direct)
 
-Le stesse della modalità cloud **tranne**:
+The same as in cloud mode **except**:
 
-- `select` Preset (i preset sono dell'account cloud)
-- `button` Reset filtro (i filtri sono dati cloud)
-- `binary_sensor` MQTT connesso
+- Preset `select` (presets belong to the cloud account)
+- Reset filter `button` (filters are cloud data)
+- MQTT connected `binary_sensor`
 
-Lo stato arriva in polling (default 60 s, configurabile). I comandi sono
-ottimistici: l'interfaccia si aggiorna subito e riconferma al ciclo successivo.
+The state arrives by polling (default 60 s, configurable). Commands are
+optimistic: the UI updates immediately and reconfirms on the next cycle.
 
-### 4.7 Problemi tipici (Direct)
+### 4.7 Common problems (Direct)
 
-| Messaggio in HA | Causa | Rimedio |
+| Message in HA | Cause | Remedy |
 |---|---|---|
-| `Cappa non raggiungibile su quell'indirizzo.` | HA non arriva a `192.168.1.1` | verifica la rete (§4.2): ping/`curl http://IP/device_info` dal PC |
-| `La cappa ha risposto ma non ha restituito lo stato delle funzioni.` | AP raggiungibile ma stato vuoto | la cappa è in cloud mode (AP spento o server limitato): mettila in Direct |
-| `La cappa ha rifiutato la password di servizio` | firmware con password diversa | aggiorna l'integrazione; se persiste, apri una segnalazione con il pulsante *Salva dati di supporto* |
-| Entità presenti ma comandi senza effetto | comando accettato ma non applicato | controlla in `direct status` se il valore cambia; se non cambia, la cappa ignora quel codice |
+| `Hood unreachable at that address.` | HA cannot reach `192.168.1.1` | check the network (§4.2): ping/`curl http://IP/device_info` from the PC |
+| `The hood answered but did not return any capability state.` | AP reachable but state empty | the hood is in cloud mode (AP off or limited server): put it in Direct |
+| `The hood rejected the service password` | firmware with a different password | update the integration; if it persists, open an issue using the *Save support data* button |
+| Entities present but commands have no effect | command accepted but not applied | check in `direct status` whether the value changes; if it does not, the hood ignores that code |
 
-### 4.8 Limiti
+### 4.8 Limitations
 
-- niente preset, filtri né telemetria cloud;
-- se la LAN di casa è `192.168.1.0/24` c'è conflitto con l'AP della cappa: usa il
-  travel router con una LAN diversa;
-- il server locale è attivo solo in modalità Direct: in cloud risponde al massimo
+- no presets, filters or cloud telemetry;
+- if the home LAN is `192.168.1.0/24` it conflicts with the hood's AP: use the
+  travel router with a different LAN;
+- the local server is only active in Direct mode: in cloud it answers at most
   `device_info`.
 
 ---
 
-## 5. Quale modalità scegliere
+## 5. Which mode to choose
 
-| Vuoi… | Modalità |
+| You want… | Mode |
 |---|---|
-| comandarla anche fuori casa, con preset e filtri | **Cloud** |
-| nessuna dipendenza da internet o dal cloud | **Direct** (+ travel router) |
-| provarla subito senza hardware | **Cloud** |
-| la cappa è in *Elica Direct* e non vuoi riconfigurarla | **Direct** |
+| to control it from outside the home too, with presets and filters | **Cloud** |
+| no dependency on the internet or the cloud | **Direct** (+ travel router) |
+| to try it right away without extra hardware | **Cloud** |
+| the hood is in *Elica Direct* and you do not want to reconfigure it | **Direct** |
 
-Si possono configurare entrambe: in HA appariranno due entry e due dispositivi
-distinti (uno per trasporto). Sconsigliato se la cappa è la stessa: usa una sola
-modalità per evitare comandi duplicati.
+You can configure both: in HA two entries and two separate devices will appear
+(one per transport). Not recommended if it is the same hood: use a single mode
+to avoid duplicate commands.
 
 ---
 
-## 6. Servizi disponibili
+## 6. Available services
 
-| Servizio | A cosa serve | Note |
+| Service | What it is for | Notes |
 |---|---|---|
-| `elica_connect.set_capability` | invia qualsiasi codice (`{"64":1,"110":2}`) | funziona in entrambe le modalità |
-| `elica_connect.set_preset` | applica un preset | solo cloud |
-| `elica_connect.set_timer` | timer ventola (minuti) | cloud via endpoint, direct via capability |
-| `elica_connect.reset_filter` | azzera la saturazione filtro | solo cloud |
-| `elica_connect.set_auto_light_pause` | finestra senza luce automatica | solo cloud |
-| `elica_connect.save_support_data` | crea un JSON di supporto e una notifica | entrambe |
+| `elica_connect.set_capability` | sends any code (`{"64":1,"110":2}`) | works in both modes |
+| `elica_connect.set_preset` | applies a preset | cloud only |
+| `elica_connect.set_timer` | fan timer (minutes) | cloud via endpoint, direct via capability |
+| `elica_connect.reset_filter` | resets filter saturation | cloud only |
+| `elica_connect.set_auto_light_pause` | window without automatic light | cloud only |
+| `elica_connect.save_support_data` | creates a support JSON and a notification | both |
 
-Esempio:
+Example:
 
 ```yaml
 service: elica_connect.set_capability
 data:
-  device: "Cucina"          # nome, id o cuid
+  device: "Kitchen"          # name, id or cuid
   capabilities:
     "64": 1
     "110": 2
@@ -283,24 +285,25 @@ data:
 
 ---
 
-## 7. Se qualcosa non viene riconosciuto
+## 7. If something is not recognised
 
-Quando lo schema del modello è dedotto o restano codici sconosciuti:
+When the model's schema is inferred or unknown codes remain:
 
-1. compare un avviso in **Impostazioni → Riparazioni** con i codici non gestiti;
-2. sul dispositivo c'è il pulsante **Salva dati di supporto**: crea
-   `elica_connect_support_<data>.json` nella cartella di configurazione e mostra
-   una notifica con il percorso;
-3. in alternativa: *Elica Connect → Scarica diagnostica*.
+1. a warning appears under **Settings → Repairs** with the unhandled codes;
+2. the device has a **Save support data** button: it creates
+   `elica_connect_support_<date>.json` in the configuration folder and shows a
+   notification with the path;
+3. alternatively: *Elica Connect → Download diagnostics*.
 
-Il file contiene solo codici numerici: nessuna credenziale, nessun seriale.
+The file contains numeric codes only: no credentials, no serial number.
 
 ---
 
-## 8. Rimozione e ripristino
+## 8. Removal and restore
 
-- **Togliere l'integrazione**: *Dispositivi e servizi → Elica Connect → Elimina*.
-  Non modifica la cappa.
-- **Tornare in cloud** dopo un periodo in Direct: dall'app Elica riaggiungi il
-  prodotto scegliendo *Elica Cloud*; poi elimina l'entry Direct in HA.
-- **Riportare la cappa in Direct**: tasto Wi-Fi (~3 s), poi riconfigura dall'app.
+- **Removing the integration**: *Devices & services → Elica Connect → Delete*.
+  It does not change the hood.
+- **Going back to cloud** after a period in Direct: from the Elica app add the
+  product again choosing *Elica Cloud*; then delete the Direct entry in HA.
+- **Putting the hood back in Direct**: Wi-Fi button (~3 s), then reconfigure
+  from the app.

@@ -1,4 +1,4 @@
-"""Switch: luce automatica, modalità pulizia, avvisi filtro, SNAP."""
+"""Switch: automatic light, cleaning mode, filter alerts, SNAP."""
 
 from __future__ import annotations
 
@@ -32,11 +32,12 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaSwitch(
                     coordinator,
                     "auto_light",
-                    "Luce automatica",
+                    "Automatic light",
                     ATTR_LIGHT_MODE,
                     on_value=1,
                     off_value=0,
                     icon="mdi:lightbulb-auto",
+                    translation_key="auto_light",
                 )
             )
         if schema.has(ATTR_FAN_MODE) and not schema.is_snap:
@@ -46,12 +47,13 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaSwitch(
                     coordinator,
                     "filter_alerts",
-                    "Avvisi filtro",
+                    "Filter alerts",
                     ATTR_FILTER_ENABLER,
                     on_value=1,
                     off_value=0,
                     icon="mdi:bell-ring-outline",
                     entity_category=EntityCategory.DIAGNOSTIC,
+                    translation_key="filter_alerts",
                 )
             )
         if schema.has(ATTR_SNAP_SILENT):
@@ -59,11 +61,12 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaSwitch(
                     coordinator,
                     "silent_mode",
-                    "Modalità silenziosa",
+                    "Silent mode",
                     ATTR_SNAP_SILENT,
                     on_value=1,
                     off_value=0,
                     icon="mdi:volume-off",
+                    translation_key="silent_mode",
                 )
             )
         if schema.has(ATTR_SNAP_LINK):
@@ -71,11 +74,12 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                 ElicaSwitch(
                     coordinator,
                     "link_mode",
-                    "Collegamento",
+                    "Link",
                     ATTR_SNAP_LINK,
                     on_value=1,
                     off_value=0,
                     icon="mdi:link-variant",
+                    translation_key="link_mode",
                 )
             )
     async_add_entities(entities)
@@ -93,8 +97,9 @@ class ElicaSwitch(ElicaEntity, SwitchEntity):
         off_value: int = 0,
         icon: str | None = None,
         entity_category: EntityCategory | None = None,
+        translation_key: str | None = None,
     ) -> None:
-        super().__init__(coordinator, f"switch_{key}", name)
+        super().__init__(coordinator, f"switch_{key}", name, translation_key=translation_key)
         self._code = code
         self._on_value = on_value
         self._off_value = off_value
@@ -117,12 +122,12 @@ class ElicaSwitch(ElicaEntity, SwitchEntity):
 
 
 class ElicaCleaningSwitch(ElicaEntity, SwitchEntity):
-    """La modalità pulizia è un valore speciale di fan_mode1 (65)."""
+    """Cleaning mode is a special value of fan_mode1 (65)."""
 
     _attr_icon = "mdi:broom"
 
     def __init__(self, coordinator: ElicaCoordinator) -> None:
-        super().__init__(coordinator, "switch_cleaning", "Modalità pulizia")
+        super().__init__(coordinator, "switch_cleaning", translation_key="cleaning")
 
     @property
     def is_on(self) -> bool:

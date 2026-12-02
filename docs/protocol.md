@@ -1,89 +1,89 @@
-# Elica Connect — protocollo delle capability
+# Elica Connect — capability protocol
 
-Ogni device espone uno **stato** (`dataModel`) cioè una mappa
-`codice decimale → valore intero`. I comandi usano la stessa mappa.
-I codici vengono dalle chiavi esadecimali dei data model (`assets/datamodel/*.json`).
+Every device exposes a **state** (`dataModel`), that is, a
+`decimal code → integer value` map. Commands use the same map.
+The codes come from the hexadecimal keys of the data models (`assets/datamodel/*.json`).
 
-## 1. Tabella attributi (cappe)
+## 1. Attribute table (hoods)
 
-Fonte: `HoodAttributes` + i data model dell'APK.
+Source: `HoodAttributes` + the APK data models.
 
-| Dec | Hex | Attributo | Tipo | Note |
+| Dec | Hex | Attribute | Type | Notes |
 |---:|---|---|---|---|
-| 5 | 0x05 | `fault_warnings_main` | int 0-255 | bitmask allarmi |
-| 6 | 0x06 | `fault_warnings_UI` | int 0-255 | bitmask allarmi UI |
-| 11 | 0x0B | `cooktop_type` | enum | tipo piano cottura |
+| 5 | 0x05 | `fault_warnings_main` | int 0-255 | alarm bitmask |
+| 6 | 0x06 | `fault_warnings_UI` | int 0-255 | UI alarm bitmask |
+| 11 | 0x0B | `cooktop_type` | enum | cooktop type |
 | 45 | 0x2D | `sensor_calibration` | int | |
-| 48 | 0x30 | `motor_profile_level` | enum | profilo motore |
+| 48 | 0x30 | `motor_profile_level` | enum | motor profile |
 | 53 | 0x35 | `attuator_command_status` | enum | |
-| **64** | **0x40** | **`fan_mode1`** | **enum** | **modalità ventola (bitmask, vedi sotto)** |
+| **64** | **0x40** | **`fan_mode1`** | **enum** | **fan mode (bitmask, see below)** |
 | 68 | 0x44 | `fan_timeout1` | int min | timer |
 | 69 | 0x45 | `fan_timeout2` | int min | timer |
-| 70 | 0x46 | `light_mode` | enum | 0=manuale, 1=auto |
-| 71 | 0x47 | `remote_cmd` | enum | comando da telecomando |
-| 72 | 0x48 | `remote_enabled` | enum | associazione telecomando |
+| 70 | 0x46 | `light_mode` | enum | 0=manual, 1=auto |
+| 71 | 0x47 | `remote_cmd` | enum | remote control command |
+| 72 | 0x48 | `remote_enabled` | enum | remote control pairing |
 | 80 | 0x50 | `ui_customization` | enum | |
-| **96** | **0x60** | **`cooktop_light_intensity`** | **0-100** | **intensità luce piano** |
-| 97 | 0x61 | `cooktop_light_color_temp` | 0-100 | temperatura colore |
-| 100 | 0x64 | `ambient_light_intensity` | 0-100 | luce ambiente |
+| **96** | **0x60** | **`cooktop_light_intensity`** | **0-100** | **cooktop light intensity** |
+| 97 | 0x61 | `cooktop_light_color_temp` | 0-100 | colour temperature |
+| 100 | 0x64 | `ambient_light_intensity` | 0-100 | ambient light |
 | 101 | 0x65 | `ambient_light_color_temp` | 0-100 | |
-| **110** | **0x6E** | **`fan_speed`** | **0-5** | **velocità ventola** |
-| 112 | 0x70 | `virtual_airquality_index` / `iaq` | 0-5 | solo modelli AIR |
-| **128** | **0x80** | **`grease_filter_lev`** | **0-100** | **efficienza filtro grassi** |
-| 129 | 0x81 | `charcoal_filter_lev` | 0-100 | filtro carbone |
-| 130 | 0x82 | `aux_filter_lev` | 0-100 | filtro ausiliario |
-| 131 | 0x83 | `filter_enabler` | enum | abilitazione alert filtro |
-| 256 | 0x100 | `air_quality_measure` | int | misura aria |
-| 264 | 0x108 | `light_intensity_measure` | int | sensore luce |
-| 265 | 0x109 | `motion_detection` | enum | sensore movimento |
-| 432 | 0x1B0 | `virtual_timer` | int | timer virtuale |
+| **110** | **0x6E** | **`fan_speed`** | **0-5** | **fan speed** |
+| 112 | 0x70 | `virtual_airquality_index` / `iaq` | 0-5 | AIR models only |
+| **128** | **0x80** | **`grease_filter_lev`** | **0-100** | **grease filter efficiency** |
+| 129 | 0x81 | `charcoal_filter_lev` | 0-100 | charcoal filter |
+| 130 | 0x82 | `aux_filter_lev` | 0-100 | auxiliary filter |
+| 131 | 0x83 | `filter_enabler` | enum | filter alert enable |
+| 256 | 0x100 | `air_quality_measure` | int | air measurement |
+| 264 | 0x108 | `light_intensity_measure` | int | light sensor |
+| 265 | 0x109 | `motion_detection` | enum | motion sensor |
+| 432 | 0x1B0 | `virtual_timer` | int | virtual timer |
 
 ## 2. `fan_mode1` (64) — bitmask
 
-Fonte: `FanMode1`.
+Source: `FanMode1`.
 
-| Valore | Nome | Significato |
+| Value | Name | Meaning |
 |---:|---|---|
-| 1 | `MANUAL` | velocità manuale (1..5 in `fan_speed`) |
-| 4 | `BOOST1` | boost/intensivo livello 1 |
-| 5 | `BOOST1_DM10` | boost livello 1 su data model 9 (DM10) |
-| 8 | `BOOST2` | boost livello 2 |
-| 16 | `AUTO` | automatico |
+| 1 | `MANUAL` | manual speed (1..5 in `fan_speed`) |
+| 4 | `BOOST1` | boost/intensive level 1 |
+| 5 | `BOOST1_DM10` | boost level 1 on data model 9 (DM10) |
+| 8 | `BOOST2` | boost level 2 |
+| 16 | `AUTO` | automatic |
 | 20 | `AUTO_BOOST1` | auto + boost1 |
 | 24 | `AUTO_BOOST2` | auto + boost2 |
-| 32 | `AIRMATIC` | modalità airmatic |
+| 32 | `AIRMATIC` | airmatic mode |
 | 33 | `AIRMATIC_MANUAL` | |
 | 37 | `AIRMATIC_BOOST1` | |
 | 48 | `AIRMATIC_AUTO` | |
 | 52 | `AIRMATIC_AUTO_BOOST1` | |
-| 65 | `CLEANING_MODE` | modalità pulizia |
-| 129 | `DELAY_OFF_MANUAL` | spegnimento ritardato |
+| 65 | `CLEANING_MODE` | cleaning mode |
+| 129 | `DELAY_OFF_MANUAL` | delayed switch-off |
 
-Comandi tipici:
+Typical commands:
 
 - off → `{"64": 1, "110": 0}`
-- velocità N → `{"64": 1, "110": N}`
+- speed N → `{"64": 1, "110": N}`
 - boost → `{"64": 4}`
 - auto → `{"64": 16}`
-- pulizia → `{"64": 65}`
+- cleaning → `{"64": 65}`
 
-## 3. Luce
+## 3. Light
 
-- accensione/intensità: `{"96": 0..100}` (0 = spenta)
-- temperatura colore (dove presente): `{"97": 0..100}`
-- modalità: `{"70": 0|1}` (manuale/auto)
+- on/intensity: `{"96": 0..100}` (0 = off)
+- colour temperature (where present): `{"97": 0..100}`
+- mode: `{"70": 0|1}` (manual/auto)
 
-## 4. Filtri
+## 4. Filters
 
-`128` (grassi) e `129` (carbone) sono percentuali di **efficienza residua**:
-100 = nuovo, 0 = saturo. Il valore viene anche riportato dal cloud in
+`128` (grease) and `129` (charcoal) are **remaining efficiency** percentages:
+100 = new, 0 = saturated. The value is also reported by the cloud in
 `device.filters[].efficiency`.
 
-## 5. Modelli SNAP (purificatori / DM16)
+## 5. SNAP models (purifiers / DM16)
 
-Fonte: `SnapAttributes`, `OperatingMode`, `LedMode`, `DM16_SDNAP_V2.json`.
+Source: `SnapAttributes`, `OperatingMode`, `LedMode`, `DM16_SDNAP_V2.json`.
 
-| Dec | Hex | Campo |
+| Dec | Hex | Field |
 |---:|---|---|
 | 160 | 0xA0 | `operatingMode` (0..6) |
 | 161 | 0xA1 | `fanSpeed` (0..3) |
@@ -107,24 +107,24 @@ Fonte: `SnapAttributes`, `OperatingMode`, `LedMode`, `DM16_SDNAP_V2.json`.
 
 ## 6. Data model index → file
 
-Fonte: `IoTUtils.DATA_MODELS_MAP`.
+Source: `IoTUtils.DATA_MODELS_MAP`.
 
-| `dataModelIdx` | File | Velocità | Luci | Extra |
+| `dataModelIdx` | File | Speeds | Lights | Extra |
 |---:|---|---|---|---|
-| 1 | `DM2_3S1I_L1DIMM-K.json` | 3 (+boost) | 1 dimmer | telecomando |
+| 1 | `DM2_3S1I_L1DIMM-K.json` | 3 (+boost) | 1 dimmer | remote control |
 | 2 | `DM3_3S2I_L1DIMM.json` | 3 | 2 | |
-| 3 | `DM4_3S2I_L1DIMM_ACTUAT.json` | 3 | 2 | attuatore |
-| 4 | `DM5_3S2I_L1DIMM-K_L2DIMM.json` | 3 | 2 + ambiente | |
-| 5 | `DM6_3S2I_L1DIMM-K_L2DIMM_3MPROF.json` | 3 | 2 + ambiente | 3 profili motore |
-| 6 | `DM7_4S1I_L1DIMM-K_AIRS_LIGHTS_MOTIONS.json` | 4 | 1 + ambiente | sensori luce/moto |
-| 7 | `DM8_3S2I_L1DIMM-K_L2DIMM_AIR_V2.json` | 3 | 2 + ambiente | qualità aria |
+| 3 | `DM4_3S2I_L1DIMM_ACTUAT.json` | 3 | 2 | actuator |
+| 4 | `DM5_3S2I_L1DIMM-K_L2DIMM.json` | 3 | 2 + ambient | |
+| 5 | `DM6_3S2I_L1DIMM-K_L2DIMM_3MPROF.json` | 3 | 2 + ambient | 3 motor profiles |
+| 6 | `DM7_4S1I_L1DIMM-K_AIRS_LIGHTS_MOTIONS.json` | 4 | 1 + ambient | light/motion sensors |
+| 7 | `DM8_3S2I_L1DIMM-K_L2DIMM_AIR_V2.json` | 3 | 2 + ambient | air quality |
 | 8 | `DM9_3S1I_L1DIMM.json` | 3 | 1 | |
-| 9 | `DM10_3S1I_L1DIMM_AIR.json` | 3 | 1 | aria, boost 5 |
-| 16 | `DM16_SDNAP_V2.json` | SNAP | led rgb | temperatura/umidità/IAQ |
+| 9 | `DM10_3S1I_L1DIMM_AIR.json` | 3 | 1 | air, boost 5 |
+| 16 | `DM16_SDNAP_V2.json` | SNAP | RGB led | temperature/humidity/IAQ |
 
-La Sky Dome (`PRF0172646A` / `PRF0146232B`, family `SKYDOME`) è `3V2I`
-(3 velocità, 2 luci) con `hasDirectWifiFeature: true`, quindi si colloca tra
-i data model 4, 5, 7: il valore esatto arriva da `device.dataModelIdx`.
+The Sky Dome (`PRF0172646A` / `PRF0146232B`, family `SKYDOME`) is `3V2I`
+(3 speeds, 2 lights) with `hasDirectWifiFeature: true`, so it sits between
+data models 4, 5, 7: the exact value comes from `device.dataModelIdx`.
 
 ## 7. MQTT
 
@@ -134,18 +134,19 @@ Topic: `v1/device/{cuid}/statusjson`, QoS 1, `cleanSession=false`.
 { "connected": true, "dataModel": { "64": 1, "96": 75, "110": 2 } }
 ```
 
-Il payload a volte arriva racchiuso in `[...]`: va ripulito prima del parse.
+The payload sometimes arrives wrapped in `[...]`: it must be cleaned up before
+parsing.
 
-## 8. Direct WiFi
+## 8. Direct Wi-Fi
 
-`GET_STATUS` restituisce l'intero `dataModel` come lista
-`[{"REFID": 64, "VALUE": 1}, ...]`; `SET_COMMAND` accetta la stessa lista.
-I `REFID` sono i codici decimali della tabella sopra.
+`GET_STATUS` returns the whole `dataModel` as a list
+`[{"REFID": 64, "VALUE": 1}, ...]`; `SET_COMMAND` accepts the same list.
+The `REFID`s are the decimal codes from the table above.
 
-## 9. Cosa l'app non espone
+## 9. What the app does not expose
 
-- Nessun endpoint per aggiornare il firmware via API (l'OTA è gestito dalla
-  cappa verso il cloud).
-- Nessuna API per la "modalità demo" (è solo locale, file in `assets/demomode`).
-- Le statistiche SNAP usano `StatisticsRepo` sullo stesso base URL; i path non
-  sono stati ricostruiti con certezza (il decompilato omette la stringa).
+- No endpoint to update the firmware via API (OTA is handled by the hood
+  towards the cloud).
+- No API for "demo mode" (it is local only, files in `assets/demomode`).
+- SNAP statistics use `StatisticsRepo` on the same base URL; the paths have not
+  been reconstructed with certainty (the decompiled code omits the string).

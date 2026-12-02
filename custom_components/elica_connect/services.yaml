@@ -1,27 +1,27 @@
 set_capability:
-  name: Invia capability grezze
+  name: Send raw capabilities
   description: >-
-    Invia direttamente una o più capability al device, come fa l'app.
-    Utile per funzioni non ancora mappate su un'entità.
+    Send one or more capabilities directly to the device, as the app does.
+    Useful for features not mapped to an entity yet.
   fields:
     device:
       name: Device
-      description: Nome, id o cuid della cappa.
+      description: Hood name, id or cuid.
       required: true
-      example: "Cucina"
+      example: "Kitchen"
       selector:
         text:
     capabilities:
       name: Capability
-      description: Mappa codice -> valore (es. 64=1, 110=2, 96=80).
+      description: Code -> value map (e.g. 64=1, 110=2, 96=80).
       required: true
       example: {"64": 1, "110": 2}
       selector:
         object:
 
 set_preset:
-  name: Applica preset
-  description: Avvia un preset salvato nell'account (gli stessi dell'app).
+  name: Apply preset
+  description: Start a preset saved in the account (the same ones as the app).
   fields:
     device:
       name: Device
@@ -30,14 +30,14 @@ set_preset:
         text:
     preset:
       name: Preset
-      description: Nome o id del preset.
+      description: Preset name or id.
       required: true
       selector:
         text:
 
 set_timer:
-  name: Timer ventola
-  description: Imposta il timer di spegnimento della ventola in minuti.
+  name: Fan timer
+  description: Set the fan shut-off timer in minutes.
   fields:
     device:
       name: Device
@@ -45,7 +45,7 @@ set_timer:
       selector:
         text:
     minutes:
-      name: Minuti
+      name: Minutes
       required: true
       selector:
         number:
@@ -54,8 +54,8 @@ set_timer:
           unit_of_measurement: min
 
 reset_filter:
-  name: Reset filtro
-  description: Azzera la saturazione di un filtro.
+  name: Reset filter
+  description: Reset a filter's saturation.
   fields:
     device:
       name: Device
@@ -63,7 +63,7 @@ reset_filter:
       selector:
         text:
     filter_id:
-      name: ID filtro
+      name: Filter ID
       required: true
       selector:
         number:
@@ -71,8 +71,8 @@ reset_filter:
           mode: box
 
 set_auto_light_pause:
-  name: Pausa luce automatica
-  description: Finestra in cui la luce automatica non deve accendersi.
+  name: Automatic light pause
+  description: Window in which the automatic light must not turn on.
   fields:
     device:
       name: Device
@@ -80,28 +80,28 @@ set_auto_light_pause:
       selector:
         text:
     start:
-      name: Inizio
+      name: Start
       required: true
       example: "23:00"
       selector:
         text:
     end:
-      name: Fine
+      name: End
       required: true
       example: "06:00"
       selector:
         text:
 
 save_support_data:
-  name: Salva dati di supporto
+  name: Save support data
   description: >-
-    Crea un file JSON nella cartella di configurazione con le funzioni che la
-    cappa espone (codici numerici) e mostra una notifica con il percorso.
-    Serve quando una funzione non appare in Home Assistant.
+    Writes a JSON file in the configuration folder with the capabilities the
+    hood reports (numeric codes) and shows a notification with the path.
+    Use it when a function is missing in Home Assistant.
   fields:
     device:
       name: Device
-      description: Opzionale, limita il file a un solo device.
+      description: Optional; limit the file to a single device.
       required: false
       selector:
         text:

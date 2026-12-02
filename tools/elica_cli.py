@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Elica Connect - strumento di validazione endpoint (solo libreria standard).
+"""Elica Connect - endpoint validation tool (standard library only).
 
-Ricavato dalla decompilazione di Elica+Connect 3.2.0 (com.replyconnect.elica).
+Derived from the decompilation of Elica+Connect 3.2.0 (com.replyconnect.elica).
 
-Uso tipico:
+Typical usage:
     ./elica_cli.py login
     ./elica_cli.py devices
-    ./elica_cli.py status "Cucina"
+    ./elica_cli.py status "Kitchen"
     ./elica_cli.py probe
-    ./elica_cli.py mqtt --device "Cucina" --seconds 60
+    ./elica_cli.py mqtt --device "Kitchen" --seconds 60
     ./elica_cli.py direct probe
 """
 
@@ -37,8 +37,8 @@ MQTT_HOST = "cloudprodmqtt.elica.com"
 MQTT_PORT = 1883
 MQTT_TLS_PORT = 8883
 DIRECT_BASE = "http://192.168.1.1:80"
-BASIC_TOKEN = "Basic ZWlvdC1hcHA6VnF3RzFLVEI3N1VlUk91"  # eiot-app (client dell'app)
-ELICA_LEVEL_PASSWORD = "kPVXaU5^ED"   # solo /service_parameters
+BASIC_TOKEN = "Basic ZWlvdC1hcHA6VnF3RzFLVEI3N1VlUk91"  # eiot-app (the app's client id)
+ELICA_LEVEL_PASSWORD = "kPVXaU5^ED"   # only for /service_parameters
 USER_LEVEL_PASSWORD = "yxB)6/Y6vG"    # ctrl, cfg, ntwk
 
 DEBUG = False
@@ -48,7 +48,7 @@ TIMEOUT = 20
 
 
 # --------------------------------------------------------------------------
-# sessione
+# session
 # --------------------------------------------------------------------------
 def load_session() -> Dict[str, Any]:
     if CONFIG_FILE.exists():
@@ -120,11 +120,11 @@ def http_request(
             print(f"[debug]   -> HTTP {exc.code}: {payload.decode('utf-8', 'replace')[:500]}")
         return exc.code, payload
     except urllib.error.URLError as exc:
-        raise ElicaError(f"connessione fallita su {url}: {exc.reason}") from exc
+        raise ElicaError(f"connection failed for {url}: {exc.reason}") from exc
 
 
 def unwrap(payload: bytes) -> Any:
-    """Le risposte dell'API sono {body: ...} oppure {errorBody: {...}}."""
+    """API responses are either {body: ...} or {errorBody: {...}}."""
     if not payload:
         return None
     try:
@@ -162,11 +162,11 @@ def api(
     if auth:
         token = session.get("access_token")
         if not token:
-            raise ElicaError("sessione assente: esegui prima 'login'")
+            raise ElicaError("no session: run 'login' first")
         headers["Authorization"] = f"Bearer {token}"
     status, payload = http_request(method, path, body=body, headers=headers)
     if status >= 400:
-        raise ElicaError(f"HTTP {status} su {method} {path}: {payload.decode('utf-8', 'replace')[:400]}")
+        raise ElicaError(f"HTTP {status} on {method} {path}: {payload.decode('utf-8', 'replace')[:400]}")
     return unwrap(payload)
 
 
@@ -178,14 +178,14 @@ def do_login(args: argparse.Namespace) -> Dict[str, Any]:
     encoding = (sys.stdin.encoding or "").lower()
     if "utf" not in encoding:
         print(
-            f"attenzione: il terminale usa {encoding or 'una codifica sconosciuta'}, "
-            "non UTF-8: i caratteri accentati potrebbero essere corrotti. "
-            "Prova con: LC_ALL=it_IT.UTF-8 python3 tools/elica_cli.py login"
+            f"warning: the terminal uses {encoding or 'an unknown encoding'}, "
+            "not UTF-8: accented characters may be corrupted. "
+            "Try with: LC_ALL=it_IT.UTF-8 python3 tools/elica_cli.py login"
         )
-    email = args.email or session.get("email") or input("email Elica: ").strip()
-    password = args.password or getpass.getpass("password Elica: ")
+    email = args.email or session.get("email") or input("Elica email: ").strip()
+    password = args.password or getpass.getpass("Elica password: ")
     if password != password.strip():
-        print("attenzione: la password inizia o finisce con uno spazio")
+        print("warning: the password starts or ends with a space")
     app_uuid = session.get("app_uuid") or default_android_id()
     form = {
         "scope": "default",
@@ -205,16 +205,16 @@ def do_login(args: argparse.Namespace) -> Dict[str, Any]:
         },
     )
     if status >= 400:
-        raise ElicaError(f"login rifiutato (HTTP {status}): {payload.decode('utf-8', 'replace')[:400]}")
+        raise ElicaError(f"login rejected (HTTP {status}): {payload.decode('utf-8', 'replace')[:400]}")
     data = unwrap(payload)
     if not isinstance(data, dict) or not data.get("access_token"):
-        raise ElicaError(f"risposta di login inattesa: {data}")
+        raise ElicaError(f"unexpected login response: {data}")
     if password != password.strip():
-        print("attenzione: la password inizia o finisce con uno spazio, la uso cosi' com'e'")
+        print("warning: the password starts or ends with a space, using it as is")
     if not password.isascii():
         print(
-            "nota: la password contiene caratteri non ASCII; vengono inviati in UTF-8 "
-            "(come fa l'app). Se il login fallisce, controlla di averla copiata bene."
+            "note: the password contains non-ASCII characters; they are sent as UTF-8 "
+            "(as the app does). If the login fails, check that you copied it correctly."
         )
     session.update(
         {
@@ -229,7 +229,7 @@ def do_login(args: argparse.Namespace) -> Dict[str, Any]:
         }
     )
     save_session(session)
-    print(f"login ok  (token valido ~{data.get('expires_in')}s, mqtt_usr={data.get('mqtt_usr')})")
+    print(f"login ok  (token valid ~{data.get('expires_in')}s, mqtt_usr={data.get('mqtt_usr')})")
     return session
 
 
@@ -237,7 +237,7 @@ def ensure_session(args: argparse.Namespace) -> Dict[str, Any]:
     session = load_session()
     if not session.get("access_token"):
         if getattr(args, "no_prompt", False):
-            raise ElicaError("nessuna sessione salvata: esegui 'login'")
+            raise ElicaError("no saved session: run 'login'")
         session = do_login(args)
     if session.get("expires_at") and session["expires_at"] - 60 < time.time():
         refresh = session.get("refresh_token")
@@ -290,8 +290,8 @@ def find_device(session: Dict[str, Any], ref: str) -> Dict[str, Any]:
     if len(matches) == 1:
         return matches[0]
     if not matches:
-        raise ElicaError(f"device '{ref}' non trovato (disponibili: {[d.get('name') for d in devices]})")
-    raise ElicaError(f"'{ref}' è ambiguo: {[d.get('name') for d in matches]}")
+        raise ElicaError(f"device '{ref}' not found (available: {[d.get('name') for d in devices]})")
+    raise ElicaError(f"'{ref}' is ambiguous: {[d.get('name') for d in matches]}")
 
 
 def send_capabilities(session: Dict[str, Any], device: Dict[str, Any], caps: Dict[str, int], wait: bool = True) -> Any:
@@ -314,7 +314,7 @@ def parse_caps(pairs: List[str]) -> Dict[str, int]:
     caps: Dict[str, int] = {}
     for pair in pairs:
         if "=" not in pair:
-            raise ElicaError(f"formato capability non valido: {pair!r} (usa CHIAVE=VALORE)")
+            raise ElicaError(f"invalid capability format: {pair!r} (use KEY=VALUE)")
         key, value = pair.split("=", 1)
         key = key.strip()
         if key.startswith("0x") or key.startswith("0X"):
@@ -324,14 +324,14 @@ def parse_caps(pairs: List[str]) -> Dict[str, int]:
 
             attr = ATTRIBUTE_BY_NAME.get(key)
             if not attr:
-                raise ElicaError(f"attributo sconosciuto: {key}")
+                raise ElicaError(f"unknown attribute: {key}")
             key = attr
         caps[key] = int(value)
     return caps
 
 
 # --------------------------------------------------------------------------
-# MQTT minimale (MQTT 3.1.1, QoS 0/1)
+# minimal MQTT (MQTT 3.1.1, QoS 0/1)
 # --------------------------------------------------------------------------
 def _mqtt_string(value: str) -> bytes:
     raw = value.encode()
@@ -364,7 +364,7 @@ class MiniMqtt:
     def connect(self) -> None:
         raw = socket.create_connection((self.host, self.port), timeout=15)
         if self.use_tls:
-            # il broker locale usa un certificato self-signed
+            # the local broker uses a self-signed certificate
             ctx = ssl._create_unverified_context()
             raw = ctx.wrap_socket(raw, server_hostname=self.host)
         self.sock = raw
@@ -375,18 +375,18 @@ class MiniMqtt:
         self.sock.sendall(packet)
         ptype, body = self._read_packet()
         if ptype != 0x20:
-            raise ElicaError(f"connessione MQTT rifiutata (pacchetto {ptype:#x})")
+            raise ElicaError(f"MQTT connection refused (packet {ptype:#x})")
         if len(body) >= 2 and body[1] != 0:
-            motivi = {
-                1: "versione protocollo non accettata",
-                2: "client id rifiutato",
-                3: "server non disponibile",
-                4: "username o password errati",
-                5: "non autorizzato",
+            reasons = {
+                1: "protocol version not accepted",
+                2: "client id rejected",
+                3: "server unavailable",
+                4: "wrong username or password",
+                5: "not authorized",
             }
             raise ElicaError(
-                f"broker MQTT ha rifiutato la connessione: {motivi.get(body[1], 'codice ' + str(body[1]))} "
-                f"(CONNACK {body[1]}). Rifai 'login' e riprova; se persiste prova con --client-id."
+                f"MQTT broker refused the connection: {reasons.get(body[1], 'code ' + str(body[1]))} "
+                f"(CONNACK {body[1]}). Run 'login' again and retry; if it persists try --client-id."
             )
 
     def subscribe(self, topic: str) -> None:
@@ -400,7 +400,7 @@ class MiniMqtt:
         while len(self.buffer) < count:
             chunk = self.sock.recv(4096)
             if not chunk:
-                raise ElicaError("broker MQTT ha chiuso la connessione")
+                raise ElicaError("MQTT broker closed the connection")
             self.buffer += chunk
         data, self.buffer = self.buffer[:count], self.buffer[count:]
         return data
@@ -426,7 +426,7 @@ class MiniMqtt:
             try:
                 header, body = self._read_packet()
             except (ConnectionResetError, BrokenPipeError):
-                print("connessione chiusa dal broker (probabile argomento non consentito)")
+                print("connection closed by the broker (probably a disallowed argument)")
                 return
             except socket.timeout:
                 if time.time() - last_ping > 25:
@@ -446,7 +446,7 @@ class MiniMqtt:
                 if all(32 <= byte < 127 or byte in (9, 10, 13) for byte in rest):
                     printer(topic, rest.decode("utf-8", "replace"))
                 else:
-                    printer(topic, f"[BINARIO {len(rest)}B] {rest.hex(' ')}")
+                    printer(topic, f"[BINARY {len(rest)}B] {rest.hex(' ')}")
                 if qos == 1 and packet_id is not None:
                     self.sock.sendall(b"\x40\x02" + struct.pack("!H", packet_id))
             elif ptype == 6:  # PUBREL
@@ -459,7 +459,7 @@ class MiniMqtt:
 
 
 # --------------------------------------------------------------------------
-# comandi
+# commands
 # --------------------------------------------------------------------------
 def cmd_login(args: argparse.Namespace) -> int:
     do_login(args)
@@ -471,17 +471,17 @@ def cmd_devices(args: argparse.Namespace) -> int:
     devices = get_devices(session)
     if not devices:
         print(
-            "l'account non ha nessun device registrato nel cloud.\n"
-            "Se la cappa la comandi solo collegandoti al suo access point, non serve il cloud:\n"
-            "  python3 tools/elica_cli.py direct probe   (con il PC collegato all'AP della cappa)"
+            "the account has no device registered in the cloud.\n"
+            "If you only control the hood by connecting to its access point, you do not need the cloud:\n"
+            "  python3 tools/elica_cli.py direct probe   (with the PC connected to the hood's AP)"
         )
         return 0
     for dev in devices:
         print(
             f"{str(dev.get('name')):<20} id={dev.get('id'):<8} cuid={dev.get('cuid')} "
-            f"tipo={dev.get('type'):<6} prf={dev.get('prf')} dm={dev.get('dataModelIdx')} "
+            f"type={dev.get('type'):<6} prf={dev.get('prf')} dm={dev.get('dataModelIdx')} "
             f"fw={dev.get('fwVersion') or dev.get('firmware') or '-'} "
-            f"connesso={dev.get('connected')} direct={dev.get('isWifiDirect')}"
+            f"connected={dev.get('connected')} direct={dev.get('isWifiDirect')}"
         )
     return 0
 
@@ -498,7 +498,7 @@ def cmd_set(args: argparse.Namespace) -> int:
     session = ensure_session(args)
     device = find_device(session, args.device)
     caps = parse_caps(args.capability)
-    print(f"invio a {device.get('name')}: {caps}")
+    print(f"sending to {device.get('name')}: {caps}")
     print(json.dumps(send_capabilities(session, device, caps, wait=args.wait), indent=2, ensure_ascii=False))
     return 0
 
@@ -512,15 +512,15 @@ def cmd_raw(args: argparse.Namespace) -> int:
 
 
 ENDPOINTS: List[Tuple[str, str, str]] = [
-    ("GET", "eiot-api/v1/me", "profilo utente"),
-    ("GET", "eiot-api/v1/devices", "lista device"),
-    ("GET", "eiot-api/v1/devices/{id}", "dettaglio device"),
-    ("GET", "eiot-api/v1/devices/bycuid/{cuid}", "device per cuid"),
-    ("GET", "eiot-api/v1/devices/{id}/filters", "filtri"),
-    ("GET", "eiot-api/v1/devices/{id}/installedFilters", "filtri installati"),
-    ("GET", "eiot-api/v1/presets", "preset"),
-    ("GET", "eiot-api/v1/groups", "gruppi"),
-    ("GET", "eiot-api/v1/localizedContent", "contenuti localizzati"),
+    ("GET", "eiot-api/v1/me", "user profile"),
+    ("GET", "eiot-api/v1/devices", "device list"),
+    ("GET", "eiot-api/v1/devices/{id}", "device details"),
+    ("GET", "eiot-api/v1/devices/bycuid/{cuid}", "device by cuid"),
+    ("GET", "eiot-api/v1/devices/{id}/filters", "filters"),
+    ("GET", "eiot-api/v1/devices/{id}/installedFilters", "installed filters"),
+    ("GET", "eiot-api/v1/presets", "presets"),
+    ("GET", "eiot-api/v1/groups", "groups"),
+    ("GET", "eiot-api/v1/localizedContent", "localized content"),
 ]
 
 
@@ -534,17 +534,17 @@ def cmd_probe(args: argparse.Namespace) -> int:
         target = devices[0]
     if not devices:
         print(
-            "nessun device nel cloud: verifico solo gli endpoint di account.\n"
-            "Per la cappa in access point usa: elica_cli.py direct probe\n"
+            "no device in the cloud: checking account endpoints only.\n"
+            "For the hood in access point mode use: elica_cli.py direct probe\n"
         )
     substitutions = {"id": (target or {}).get("id", ""), "cuid": (target or {}).get("cuid", "")}
-    print(f"probe su {API_BASE} (device: {(target or {}).get('name') or 'nessuno'})\n")
+    print(f"probing {API_BASE} (device: {(target or {}).get('name') or 'none'})\n")
     rows = []
     for method, path, label in ENDPOINTS:
         if ("{id}" in path and not substitutions["id"]) or (
             "{cuid}" in path and not substitutions["cuid"]
         ):
-            rows.append(("-- ", method, path, "-", "-", "-", "saltato: nessun device"))
+            rows.append(("-- ", method, path, "-", "-", "-", "skipped: no device"))
             continue
         resolved = path.format(**substitutions)
         started = time.time()
@@ -571,7 +571,7 @@ def cmd_probe(args: argparse.Namespace) -> int:
 def cmd_mqtt(args: argparse.Namespace) -> int:
     session = ensure_session(args)
     if not session.get("mqtt_usr"):
-        raise ElicaError("manca mqtt_usr: rifai il login")
+        raise ElicaError("mqtt_usr missing: run 'login' again")
     devices = get_devices(session)
     if args.topic:
         topics = list(args.topic)
@@ -585,9 +585,9 @@ def cmd_mqtt(args: argparse.Namespace) -> int:
         cuids = [str(dev.get("cuid")) for dev in selected if dev.get("cuid")]
     if not args.topic and not cuids:
         print(
-            "nessun device nel cloud, quindi niente MQTT: e' normale per una cappa in modalita'\n"
-            "Elica Direct (senza account cloud). Lo stato in tempo reale in quel caso non esiste:\n"
-            "si legge con 'elica_cli.py direct status'."
+            "no device in the cloud, so no MQTT: this is normal for a hood in\n"
+            "Elica Direct mode (no cloud account). Real-time state does not exist in that case:\n"
+            "read it with 'elica_cli.py direct status'."
         )
         return 0
 
@@ -600,8 +600,8 @@ def cmd_mqtt(args: argparse.Namespace) -> int:
     app_uuid = session.get("app_uuid") or ""
     client_id = args.client_id or f"{email}{app_uuid}" or f"elica-cli-{os.getpid()}"
     print(
-        f"utente MQTT: {session['mqtt_usr']}  client_id: {client_id}  "
-        f"password: {'presente' if session.get('mqtt_psw') else 'MANCANTE'}"
+        f"MQTT user: {session['mqtt_usr']}  client_id: {client_id}  "
+        f"password: {'present' if session.get('mqtt_psw') else 'MISSING'}"
     )
     client = MiniMqtt(
         args.host,
@@ -611,29 +611,29 @@ def cmd_mqtt(args: argparse.Namespace) -> int:
         password=session.get("mqtt_psw") or "",
         use_tls=args.tls,
     )
-    print(f"connessione a {args.host}:{args.port} ...")
+    print(f"connecting to {args.host}:{args.port} ...")
     client.connect()
     if args.topic:
         for topic in topics:
             client.subscribe(topic)
-            print(f"sottoscritto {topic}")
+            print(f"subscribed to {topic}")
     else:
         for cuid in cuids:
             topic = f"v1/device/{cuid}/statusjson"
             client.subscribe(topic)
-            print(f"sottoscritto {topic}")
-    print(f"in ascolto per {args.seconds}s (Ctrl-C per uscire)\n")
+            print(f"subscribed to {topic}")
+    print(f"listening for {args.seconds}s (Ctrl-C to exit)\n")
     try:
         client.loop(args.seconds, printer)
     except KeyboardInterrupt:
         pass
     except (ConnectionResetError, BrokenPipeError, OSError) as err:
-        print(f"connessione interrotta: {err}")
+        print(f"connection interrupted: {err}")
     return 0
 
 
 def detect_direct_hosts() -> List[str]:
-    """Candidati per l'AP della cappa: IP noti + gateway di default."""
+    """Candidate hood AP addresses: well-known IPs plus the default gateway."""
     hosts: List[str] = ["192.168.1.1", "192.168.4.1", "10.0.0.1", "10.10.10.1"]
     try:
         out = subprocess.run(
@@ -655,7 +655,7 @@ def detect_direct_hosts() -> List[str]:
 
 
 def _direct_ping(host: str) -> Optional[str]:
-    """Restituisce la base URL che risponde su /device_info, se esiste."""
+    """Return the base URL that answers on /device_info, if any."""
     for base, insecure in ((f"http://{host}", False), (f"https://{host}", True)):
         try:
             status, _ = http_request(
@@ -706,7 +706,7 @@ def _print_status(payload: Any) -> None:
             items = json.loads(items)
         except ValueError:
             items = []
-    print(f"risultato: {_direct_result(payload)}")
+    print(f"result: {_direct_result(payload)}")
     if isinstance(payload, dict):
         for key in ("CUID", "WIFI_STATUS", "ERROR", "ERROR_REASON", "RESULT"):
             if payload.get(key) not in (None, ""):
@@ -714,7 +714,7 @@ def _print_status(payload: Any) -> None:
     if not items:
         return
     print()
-    print(f"{'REFID':>6}  {'attributo':<28} valore")
+    print(f"{'REFID':>6}  {'attribute':<28} value")
     for item in items:
         if not isinstance(item, dict):
             continue
@@ -723,7 +723,7 @@ def _print_status(payload: Any) -> None:
             value = item.get("VALUE", item.get("value"))
         except (TypeError, ValueError):
             continue
-        name = NAME_BY_ATTRIBUTE.get(str(refid), "sconosciuto")
+        name = NAME_BY_ATTRIBUTE.get(str(refid), "unknown")
         print(f"{refid:>6}  {name:<28} {value}")
 
 
@@ -735,14 +735,14 @@ def cmd_direct(args: argparse.Namespace) -> int:
         for host in detect_direct_hosts():
             found = _direct_ping(host)
             if found:
-                print(f"cappa trovata su {found}")
+                print(f"hood found at {found}")
                 break
         if not found:
             print(
-                "nessuna cappa raggiungibile. Controlla di essere collegato al suo access point:\n"
-                "  - il Mac deve essere sulla rete Wi-Fi della cappa (perdi internet, e' normale)\n"
-                "  - verifica il gateway: netstat -rn | grep default\n"
-                "  - poi riprova con: elica_cli.py direct probe --base http://<gateway>"
+                "no reachable hood. Check that you are connected to its access point:\n"
+                "  - the Mac must be on the hood's Wi-Fi network (you lose internet, that is normal)\n"
+                "  - check the gateway: netstat -rn | grep default\n"
+                "  - then retry with: elica_cli.py direct probe --base http://<gateway>"
             )
             return 2
         base = found
@@ -759,7 +759,7 @@ def cmd_direct(args: argparse.Namespace) -> int:
             except ElicaError as exc:
                 print(f"GET  {path:<26} --  {exc}")
         for path in ("/direct_ctrl_parameters", "/direct_cfg_parameters", "/ntwk_parameters", "/service_parameters"):
-            print(f"POST {path:<26} (si usa con 'status', 'cfg', 'wifi', 'service')")
+            print(f"POST {path:<26} (used with 'status', 'cfg', 'wifi', 'service')")
         return 0
 
     if args.action in ("status", "set"):
@@ -821,8 +821,8 @@ def cmd_direct(args: argparse.Namespace) -> int:
     if args.action == "wifi":
         if not args.ssid or not args.yes:
             raise ElicaError(
-                "uso: direct wifi --ssid NOME --wifi-password CHIAVE --yes\n"
-                "attenzione: fa collegare la cappa alla rete di casa; puo' interrompere l'access point."
+                "usage: direct wifi --ssid NAME --wifi-password KEY --yes\n"
+                "warning: this makes the hood join your home network; it may drop the access point."
             )
         body = {
             "SSID": args.ssid,
@@ -834,10 +834,10 @@ def cmd_direct(args: argparse.Namespace) -> int:
             "AUTH_PWD": USER_LEVEL_PASSWORD,
         }
         masked = {**body, "PWD": "***", "AUTH_PWD": "***"}
-        print("richiesta che verra' inviata a /ntwk_parameters:")
+        print("request that will be sent to /ntwk_parameters:")
         print(json.dumps(masked, indent=2, ensure_ascii=False))
         if args.dry_run:
-            print("\n--dry-run: non ho inviato nulla.")
+            print("\n--dry-run: nothing was sent.")
             return 0
         status, payload = _direct_post(base, "/ntwk_parameters", body, insecure)
         print(f"HTTP {status}")
@@ -846,7 +846,7 @@ def cmd_direct(args: argparse.Namespace) -> int:
 
     if args.action == "service":
         if not args.command:
-            raise ElicaError("uso: direct service --command RESET|RTF|FACTORY_MODE|TEST")
+            raise ElicaError("usage: direct service --command RESET|RTF|FACTORY_MODE|TEST")
         status, payload = _direct_post(
             base,
             "/service_parameters",
@@ -857,18 +857,18 @@ def cmd_direct(args: argparse.Namespace) -> int:
         print(json.dumps(payload, indent=2, ensure_ascii=False))
         return 0
 
-    raise ElicaError(f"azione direct sconosciuta: {args.action}")
+    raise ElicaError(f"unknown direct action: {args.action}")
 
 
 
 # --------------------------------------------------------------------------
-# scoperta della cappa sulla LAN
+# hood discovery on the LAN
 # --------------------------------------------------------------------------
 HOOD_MAC_PREFIX = "58:2a:bd"
 
 
 def _local_subnets() -> List[str]:
-    """Sottoreti IPv4 delle interfacce attive (formato x.y.z)."""
+    """IPv4 subnets of the active interfaces (x.y.z format)."""
     subnets: List[str] = []
     try:
         out = subprocess.run(["ifconfig"], capture_output=True, text=True, timeout=5).stdout
@@ -884,7 +884,7 @@ def _local_subnets() -> List[str]:
 
 
 def _force_arp(subnet: str) -> None:
-    """Manda un pacchetto UDP a ogni host: forza la risoluzione ARP."""
+    """Send a UDP packet to every host: forces ARP resolution."""
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.settimeout(0.05)
     try:
@@ -898,7 +898,7 @@ def _force_arp(subnet: str) -> None:
 
 
 def _arp_table() -> Dict[str, str]:
-    """IP -> MAC dalla tabella ARP di macOS."""
+    """IP -> MAC from the macOS ARP table."""
     table: Dict[str, str] = {}
     try:
         out = subprocess.run(["arp", "-an"], capture_output=True, text=True, timeout=5).stdout
@@ -920,13 +920,13 @@ def _tcp_open(host: str, port: int, timeout: float = 1.0) -> bool:
 
 
 def _check_host(ip: str, mac: str | None) -> None:
-    """Verifica un singolo indirizzo: MAC, porte, /device_info."""
+    """Check a single address: MAC, ports, /device_info."""
     print(f"\n--- {ip} ---")
-    print(f"MAC (ARP): {mac or 'non presente nella tabella ARP'}")
+    print(f"MAC (ARP): {mac or 'not present in the ARP table'}")
     for port in (80, 443):
-        aperta = _tcp_open(ip, port)
-        print(f"porta {port}: {'APERTA' if aperta else 'chiusa/filtrata'}")
-        if not aperta:
+        is_open = _tcp_open(ip, port)
+        print(f"port {port}: {'OPEN' if is_open else 'closed/filtered'}")
+        if not is_open:
             continue
         scheme = "https" if port == 443 else "http"
         try:
@@ -943,12 +943,12 @@ def _check_host(ip: str, mac: str | None) -> None:
 
 
 def cmd_discover(args: argparse.Namespace) -> int:  # noqa: C901
-    """Cerca la cappa sulla LAN per MAC e verifica se il server locale risponde."""
+    """Look for the hood on the LAN by MAC and check whether the local server responds."""
     if args.ip:
         table = _arp_table()
         mac = table.get(args.ip)
         if mac is None:
-            # prova a forzare la risoluzione con un ping
+            # try to force resolution with a ping
             try:
                 subprocess.run(["ping", "-c", "1", "-W", "1000", args.ip],
                                capture_output=True, timeout=4)
@@ -962,51 +962,51 @@ def cmd_discover(args: argparse.Namespace) -> int:  # noqa: C901
     wanted = (args.mac or HOOD_MAC_PREFIX).lower()
     subnets = [args.subnet.rstrip(".")] if args.subnet else _local_subnets()
     if not subnets:
-        print("nessuna interfaccia IPv4 attiva trovata")
+        print("no active IPv4 interface found")
         return 2
 
-    print(f"scansione ARP su: {', '.join(subnet + '.0/24' for subnet in subnets)} (qualche secondo)")
+    print(f"ARP scan on: {', '.join(subnet + '.0/24' for subnet in subnets)} (a few seconds)")
     for subnet in subnets:
         _force_arp(subnet)
     time.sleep(1.2)
 
     table = _arp_table()
     if not table:
-        print("tabella ARP vuota: nessun host ha risposto")
+        print("empty ARP table: no host responded")
         return 2
 
-    trovati: List[str] = []
-    print(f"\n{'IP':<16} {'MAC':<18} nota")
+    hood_ips: List[str] = []
+    print(f"\n{'IP':<16} {'MAC':<18} note")
     for ip, mac in sorted(table.items(), key=lambda item: tuple(int(p) for p in item[0].split("."))):
-        nota = ""
+        note = ""
         if mac.startswith(wanted):
-            nota = "<-- MAC della cappa"
-            trovati.append(ip)
-        print(f"{ip:<16} {mac:<18} {nota}")
+            note = "<-- hood MAC"
+            hood_ips.append(ip)
+        print(f"{ip:<16} {mac:<18} {note}")
 
-    if not trovati:
+    if not hood_ips:
         print(
-            "\nLa cappa non compare sulla LAN.\n"
-            "Significa che non ha un indirizzo IP nella tua rete: o e' in modalita' AP (senza\n"
-            "collegamento al router) oppure il router non le ha dato un IP.\n"
-            "Controlla la lista DHCP del router e che l'app la veda come 'connessa'."
+            "\nThe hood does not appear on the LAN.\n"
+            "That means it has no IP address on your network: either it is in AP mode (not\n"
+            "connected to the router) or the router did not give it an IP.\n"
+            "Check the router's DHCP list and that the app sees it as 'connected'."
         )
         return 1
 
-    for ip in trovati:
+    for ip in hood_ips:
         _check_host(ip, table.get(ip))
     print(
-        "\nCome leggerlo:\n"
-        "  porta 80 APERTA + /device_info risponde  -> il server locale funziona: in HA puoi\n"
-        "     usare il trasporto Direct puntando a questo IP.\n"
-        "  porta 80 CHIUSA                          -> in modalita' cloud il server locale e' spento:\n"
-        "     si comanda solo via cloud (REST + MQTT)."
+        "\nHow to read this:\n"
+        "  port 80 OPEN + /device_info responds  -> the local server works: in HA you can\n"
+        "     use the Direct transport pointing at this IP.\n"
+        "  port 80 CLOSED                        -> in cloud mode the local server is off:\n"
+        "     you can only control it through the cloud (REST + MQTT)."
     )
     return 0
 
 
 def cmd_export(args: argparse.Namespace) -> int:
-    """Dump sanitizzato: niente token, niente seriali, utile per aprire una issue."""
+    """Sanitized dump: no tokens, no serial numbers, useful to open an issue."""
     session = ensure_session(args)
     devices = get_devices(session)
     clean = []
@@ -1031,15 +1031,15 @@ def cmd_export(args: argparse.Namespace) -> int:
 
 # --------------------------------------------------------------------------
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Elica Connect - validazione endpoint")
-    parser.add_argument("--email", help="email account Elica (altrimenti chiede)")
-    parser.add_argument("--password", help="password account (sconsigliato su shell condivisa)")
-    parser.add_argument("--api-base", help=f"override della base URL (default {API_BASE})")
-    parser.add_argument("--debug", action="store_true", help="mostra richieste e risposte (token mascherati)")
+    parser = argparse.ArgumentParser(description="Elica Connect - endpoint validation")
+    parser.add_argument("--email", help="Elica account email (otherwise asks)")
+    parser.add_argument("--password", help="account password (not recommended on a shared shell)")
+    parser.add_argument("--api-base", help=f"override the base URL (default {API_BASE})")
+    parser.add_argument("--debug", action="store_true", help="show requests and responses (tokens masked)")
 
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--email", default=argparse.SUPPRESS, help="email account Elica")
-    common.add_argument("--password", default=argparse.SUPPRESS, help="password account")
+    common.add_argument("--email", default=argparse.SUPPRESS, help="Elica account email")
+    common.add_argument("--password", default=argparse.SUPPRESS, help="account password")
     common.add_argument("--api-base", default=argparse.SUPPRESS, help="override base URL")
 
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1049,62 +1049,62 @@ def build_parser() -> argparse.ArgumentParser:
         item.set_defaults(func=func)
         return item
 
-    new("login", cmd_login, help="login e salvataggio sessione")
+    new("login", cmd_login, help="log in and save the session")
 
-    new("devices", cmd_devices, help="lista device")
+    new("devices", cmd_devices, help="list devices")
 
-    p = new("status", cmd_status, help="stato completo di un device")
+    p = new("status", cmd_status, help="full state of a device")
     p.add_argument("device")
 
-    p = new("set", cmd_set, help="invia capability (es: 64=1 110=2)")
+    p = new("set", cmd_set, help="send capabilities (e.g. 64=1 110=2)")
     p.add_argument("device")
     p.add_argument("capability", nargs="+")
-    p.add_argument("--wait", action="store_true", help="attendi la conferma del device (default: asincrono come l'app)")
+    p.add_argument("--wait", action="store_true", help="wait for the device to confirm (default: async like the app)")
 
-    p = new("raw", cmd_raw, help="chiamata HTTP arbitraria")
+    p = new("raw", cmd_raw, help="arbitrary HTTP call")
     p.add_argument("method")
     p.add_argument("path")
     p.add_argument("json", nargs="?")
 
-    p = new("probe", cmd_probe, help="verifica gli endpoint GET principali")
+    p = new("probe", cmd_probe, help="check the main GET endpoints")
     p.add_argument("--device")
 
-    p = new("mqtt", cmd_mqtt, help="ascolta lo stato in tempo reale")
+    p = new("mqtt", cmd_mqtt, help="listen to the real-time state")
     p.add_argument("--device")
     p.add_argument(
         "--topic",
         action="append",
-        help="topic da ascoltare (ripetibile). Default: v1/device/<cuid>/statusjson",
+        help="topic to listen to (repeatable). Default: v1/device/<cuid>/statusjson",
     )
     p.add_argument("--host", default=MQTT_HOST)
     p.add_argument("--port", type=int, default=MQTT_PORT)
-    p.add_argument("--client-id", help="client id MQTT (default: email+app_uuid, come l'app)")
+    p.add_argument("--client-id", help="MQTT client id (default: email+app_uuid, like the app)")
     p.add_argument("--tls", action="store_true")
     p.add_argument("--seconds", type=float, default=60)
     p.add_argument("--raw", action="store_true")
 
-    new("export", cmd_export, help="dump sanitizzato dei device")
+    new("export", cmd_export, help="sanitized dump of the devices")
 
-    p = new("discover", cmd_discover, help="cerca la cappa sulla LAN e verifica il server locale")
-    p.add_argument("--ip", help="verifica solo questo indirizzo (quello che leggi nel modem)")
-    p.add_argument("--subnet", help="sottorete da scansionare, es. 192.168.1")
-    p.add_argument("--mac", help=f"MAC atteso (default {HOOD_MAC_PREFIX}:xx:xx:xx)")
+    p = new("discover", cmd_discover, help="look for the hood on the LAN and check the local server")
+    p.add_argument("--ip", help="check only this address (the one you read in the modem)")
+    p.add_argument("--subnet", help="subnet to scan, e.g. 192.168.1")
+    p.add_argument("--mac", help=f"expected MAC (default {HOOD_MAC_PREFIX}:xx:xx:xx)")
 
-    p = new("direct", cmd_direct, help="protocollo locale (AP 192.168.1.1)")
+    p = new("direct", cmd_direct, help="local protocol (AP 192.168.1.1)")
     p.add_argument(
         "action",
         choices=["probe", "status", "set", "info", "ssid", "cfg", "wifi", "service"],
     )
     p.add_argument("capability", nargs="*")
-    p.add_argument("--base", help="URL completa della cappa (default: autodetect)")
-    p.add_argument("--insecure", action="store_true", help="accetta certificati self-signed (https)")
-    p.add_argument("--json", action="store_true", help="stampa il JSON grezzo")
-    p.add_argument("--ssid", help="per 'wifi': nome della rete di casa")
-    p.add_argument("--wifi-password", dest="wifi_password", help="per 'wifi': password della rete")
-    p.add_argument("--auth-type", default="WPA2", help="per 'wifi': tipo autenticazione")
-    p.add_argument("--yes", action="store_true", help="conferma l'operazione pericolosa")
-    p.add_argument("--dry-run", action="store_true", help="mostra la richiesta senza inviarla")
-    p.add_argument("--command", help="per 'service': RESET, RTF, FACTORY_MODE, TEST")
+    p.add_argument("--base", help="full URL of the hood (default: autodetect)")
+    p.add_argument("--insecure", action="store_true", help="accept self-signed certificates (https)")
+    p.add_argument("--json", action="store_true", help="print the raw JSON")
+    p.add_argument("--ssid", help="for 'wifi': home network name")
+    p.add_argument("--wifi-password", dest="wifi_password", help="for 'wifi': network password")
+    p.add_argument("--auth-type", default="WPA2", help="for 'wifi': authentication type")
+    p.add_argument("--yes", action="store_true", help="confirm the dangerous operation")
+    p.add_argument("--dry-run", action="store_true", help="show the request without sending it")
+    p.add_argument("--command", help="for 'service': RESET, RTF, FACTORY_MODE, TEST")
     return parser
 
 
@@ -1118,7 +1118,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     try:
         return args.func(args)
     except ElicaError as exc:
-        print(f"errore: {exc}", file=sys.stderr)
+        print(f"error: {exc}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:
         return 130

@@ -1,4 +1,4 @@
-"""Coordinator per un singolo device Elica."""
+"""Coordinator for a single Elica device."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ _LOGGER = logging.getLogger(__name__)
 
 @dataclass
 class ElicaDeviceState:
-    """Stato consolidato di un device."""
+    """Consolidated state for one device."""
 
     device_id: str
     cuid: str
@@ -51,17 +51,17 @@ class ElicaDeviceState:
 
     @property
     def unknown_capabilities(self) -> tuple[int, ...]:
-        """Codici che la cappa espone ma il data model non dichiara."""
+        """Codes the hood exposes but the data model does not declare."""
         return tuple(sorted(code for code in self.model if not self.base_schema.has(code)))
 
     @property
     def schema(self) -> DataModel:
-        """Schema del device, esteso con i codici realmente visti."""
+        """Device schema, extended with the codes actually observed."""
         return load_extended(self.data_model_idx, self.model)
 
     @property
     def base_schema(self) -> DataModel:
-        """Schema ufficiale del data model, senza estensioni."""
+        """Official data model schema, without extensions."""
         return load(self.data_model_idx)
 
     def get(self, code: int, default: int | None = None) -> int | None:
@@ -100,7 +100,7 @@ class ElicaDeviceState:
 
 
 class ElicaCoordinator(DataUpdateCoordinator[ElicaDeviceState]):
-    """Coordinator che unisce REST (o direct) e MQTT."""
+    """Coordinator merging REST (or Direct) and MQTT state."""
 
     def __init__(
         self,
@@ -138,12 +138,12 @@ class ElicaCoordinator(DataUpdateCoordinator[ElicaDeviceState]):
         try:
             device = await self.api.get_device(self.device_id)
         except ElicaAuthError as err:
-            raise UpdateFailed(f"autenticazione: {err}") from err
+            raise UpdateFailed(f"authentication: {err}") from err
         except ElicaApiError as err:
             raise UpdateFailed(str(err)) from err
 
         if not device:
-            raise UpdateFailed("il cloud non ha restituito il device")
+            raise UpdateFailed("the cloud did not return the device")
 
         previous = self.data
         model: dict[int, int] = {}
@@ -166,7 +166,7 @@ class ElicaCoordinator(DataUpdateCoordinator[ElicaDeviceState]):
             data_model_idx, _score = guess(model)
             inferred = True
             _LOGGER.debug(
-                "dataModelIdx assente o sconosciuto (%s): dedotto %s dai codici %s",
+                "dataModelIdx missing or unknown (%s): inferred %s from codes %s",
                 declared,
                 data_model_idx,
                 sorted(model),
@@ -175,7 +175,7 @@ class ElicaCoordinator(DataUpdateCoordinator[ElicaDeviceState]):
         state = ElicaDeviceState(
             device_id=str(device.get("id") or self.device_id),
             cuid=str(device.get("cuid") or (previous.cuid if previous else "")),
-            name=str(device.get("name") or (previous.name if previous else "Cappa")),
+            name=str(device.get("name") or (previous.name if previous else "Hood")),
             type=str(device.get("type") or "Hood"),
             prf=device.get("prf"),
             data_model_idx=int(data_model_idx),
@@ -223,7 +223,7 @@ class ElicaCoordinator(DataUpdateCoordinator[ElicaDeviceState]):
             data_model_idx, score = guess(model)
             inferred = True
             _LOGGER.debug(
-                "Direct WiFi: data model dedotto %s (punteggio %.2f) dai codici %s",
+                "Direct Wi-Fi: data model inferred %s (score %.2f) from codes %s",
                 data_model_idx,
                 score,
                 sorted(model),
@@ -231,7 +231,7 @@ class ElicaCoordinator(DataUpdateCoordinator[ElicaDeviceState]):
         state = ElicaDeviceState(
             device_id=self.device_id,
             cuid=cuid,
-            name=str(payload.get("name") or (previous.name if previous else "Cappa")),
+            name=str(payload.get("name") or (previous.name if previous else "Hood")),
             type=str(payload.get("type") or "Hood"),
             prf=payload.get("prf") or (previous.prf if previous else None),
             data_model_idx=data_model_idx,
@@ -248,7 +248,7 @@ class ElicaCoordinator(DataUpdateCoordinator[ElicaDeviceState]):
 
     # ------------------------------------------------------------------ mqtt
     def handle_mqtt(self, topic: str, connected: bool | None, model: dict[int, int]) -> None:
-        """Chiamato dal client MQTT quando arriva un aggiornamento."""
+        """Called by the MQTT client when an update arrives."""
         if not self.data:
             return
         if self.data.cuid and self.data.cuid not in topic:
@@ -274,7 +274,7 @@ class ElicaCoordinator(DataUpdateCoordinator[ElicaDeviceState]):
 
     # -------------------------------------------------------------- sending
     async def async_send(self, capabilities: dict[int, int], *, optimistic: bool = True) -> None:
-        """Invia capability e aggiorna subito lo stato locale (ottimistico)."""
+        """Send capabilities and update local state immediately (optimistic)."""
         if not capabilities:
             return
         if self.data and optimistic:
@@ -318,7 +318,7 @@ class ElicaCoordinator(DataUpdateCoordinator[ElicaDeviceState]):
         try:
             presets = await self.api.get_presets()
         except ElicaApiError as err:
-            _LOGGER.debug("preset non disponibili: %s", err)
+            _LOGGER.debug("presets unavailable: %s", err)
             return (self.data.presets if self.data else []) or []
         if self.data:
             filtered = [

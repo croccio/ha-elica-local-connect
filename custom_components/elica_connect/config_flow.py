@@ -1,4 +1,4 @@
-"""Config flow: account cloud Elica oppure connessione diretta all'AP della cappa."""
+"""Config flow: Elica cloud account or a direct connection to the hood AP."""
 
 from __future__ import annotations
 
@@ -83,7 +83,7 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except ElicaApiError:
                 errors["base"] = "cannot_connect"
             except Exception:  # noqa: BLE001
-                _LOGGER.exception("errore imprevisto nel login Elica")
+                _LOGGER.exception("unexpected error during Elica login")
                 errors["base"] = "unknown"
             else:
                 if not devices:
@@ -119,7 +119,7 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     step_id="cloud_devices",
                     data_schema=vol.Schema({vol.Required(CONF_DEVICES): cv.multi_select(options)}),
                     errors={"base": "no_devices"},
-                    description_placeholders={"count": str(len(options)), "elenco": ""},
+                    description_placeholders={"count": str(len(options)), "list": ""},
                 )
             assert self._email and self._password and self._app_uuid
             await self.async_set_unique_id(f"cloud_{self._email.lower()}")
@@ -140,12 +140,12 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {vol.Required(CONF_DEVICES, default=list(options)): cv.multi_select(options)}
             ),
-            description_placeholders={"count": str(len(options)), "elenco": ""},
+            description_placeholders={"count": str(len(options)), "list": ""},
         )
 
     # ----------------------------------------------------------------- direct
     async def async_step_direct(self, user_input: dict[str, Any] | None = None) -> FlowResult:
-        """Prima tappa: CUID e collegamento di HA all'access point della cappa."""
+        """First step: CUID and connecting HA to the hood access point."""
         if getattr(self, "_ap_credentials", None) is None:
             return await self.async_step_direct_cuid()
         if getattr(self, "_ap_confirmed", False):
@@ -153,7 +153,7 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return await self.async_step_direct_ap(user_input)
 
     async def async_step_direct_cuid(self, user_input: dict[str, Any] | None = None) -> FlowResult:
-        """Il CUID serve a calcolare SSID e password dell'AP (come fa l'app)."""
+        """The CUID is used to compute the AP SSID and password (as the app does)."""
         errors: dict[str, str] = {}
         if user_input is not None:
             cuid = (user_input.get(CONF_CUID) or "").strip().upper()
@@ -171,7 +171,7 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_direct_ap(self, user_input: dict[str, Any] | None = None) -> FlowResult:
-        """Istruzioni: HA deve collegarsi all'AP della cappa con queste credenziali."""
+        """Instructions: HA must join the hood AP with these credentials."""
         info = self._ap_credentials
         if user_input is not None:
             self._ap_confirmed = True
@@ -182,7 +182,7 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             description_placeholders={
                 "ssid": info["ssid"],
                 "password": info["password"],
-                "comando": ap_join_command(info["cuid"]),
+                "command": ap_join_command(info["cuid"]),
             },
         )
 
@@ -197,7 +197,7 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 status = await api.get_status()
                 info = await api.get_device_info()
             except ElicaDirectError as err:
-                _LOGGER.debug("direct non raggiungibile: %s", err)
+                _LOGGER.debug("Direct unreachable: %s", err)
                 errors["base"] = (
                     "unauthorized_direct"
                     if "NOT_AUTHORIZED" in str(err).upper()
@@ -239,14 +239,14 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_direct_choice(self, user_input: dict[str, Any] | None = None) -> FlowResult:
-        """Dopo la connessione all'AP: salvare subito o configurare la Wi-Fi di casa."""
+        """After joining the AP: save now or configure the home Wi-Fi."""
         return self.async_show_menu(
             step_id="direct_choice",
             menu_options=["direct_wifi", "direct_detected"],
         )
 
     async def async_step_direct_wifi(self, user_input: dict[str, Any] | None = None) -> FlowResult:
-        """Invia alla cappa le credenziali della rete di casa (come fa l'app)."""
+        """Send the home network credentials to the hood (as the app does)."""
         errors: dict[str, str] = {}
         info = self._direct
         api = ElicaDirectApi(async_get_clientsession(self.hass), info[CONF_HOST])
@@ -267,8 +267,8 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     elif "SSID" in message:
                         errors["base"] = "wifi_ssid_not_found"
                     else:
-                        # la cappa può chiudere l'AP subito dopo: non è un errore
-                        _LOGGER.debug("connessione persa dopo l'invio (atteso): %s", err)
+                        # the hood may close the AP right after: this is expected
+                        _LOGGER.debug("connection lost after sending (expected): %s", err)
                 if not errors:
                     status = await self._async_wait_wifi(api)
                     self._wifi_result = {"ssid": ssid, "status": status}
@@ -278,10 +278,10 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         try:
             networks = await api.scan_ssids()
         except ElicaDirectError as err:
-            _LOGGER.debug("scansione reti non riuscita: %s", err)
+            _LOGGER.debug("network scan failed: %s", err)
             errors.setdefault("base", "wifi_scan_failed")
 
-        names = [net["name"] for net in networks] or ["(nessuna rete rilevata)"]
+        names = [net["name"] for net in networks] or ["(no network found)"]
         schema: dict[Any, Any] = {}
         if networks:
             schema[vol.Required(CONF_WIFI_SSID, default=names[0])] = vol.In(names)
@@ -296,14 +296,14 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(schema),
             errors=errors,
             description_placeholders={
-                "reti": ", ".join(f"{net['name']} ({net['auth']})" for net in networks[:8])
-                or "nessuna: inserisci il nome a mano",
-                "attenzione": "dopo l'invio la cappa lascia l'access point",
+                "networks": ", ".join(f"{net['name']} ({net['auth']})" for net in networks[:8])
+                or "none: enter the name manually",
+                "warning": "after sending, the hood leaves the access point",
             },
         )
 
     async def _async_wait_wifi(self, api: ElicaDirectApi) -> str | None:
-        """Attende che la cappa riporti CONNECTED / CLOUD_CONNECTED."""
+        """Wait until the hood reports CONNECTED / CLOUD_CONNECTED."""
         for _ in range(20):
             await asyncio.sleep(2)
             try:
@@ -317,7 +317,7 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_direct_wifi_done(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Esito del provisioning: la cappa ora è sulla rete di casa."""
+        """Provisioning result: the hood is now on the home network."""
         result = getattr(self, "_wifi_result", {})
         if user_input is not None:
             status = (result.get("status") or "").upper()
@@ -330,7 +330,7 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema({}),
             description_placeholders={
                 "ssid": result.get("ssid", "-"),
-                "stato": result.get("status") or "non rilevato",
+                "status": result.get("status") or "not detected",
             },
         )
 
@@ -339,7 +339,7 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         await self.async_set_unique_id(f"direct_{info[CONF_DEVICE_ID]}")
         self._abort_if_unique_id_configured()
         return self.async_create_entry(
-            title=f"{NAME} diretta ({info[CONF_HOST]})",
+            title=f"{NAME} direct ({info[CONF_HOST]})",
             data={
                 CONF_TRANSPORT: TRANSPORT_DIRECT,
                 CONF_HOST: info[CONF_HOST],
@@ -355,7 +355,7 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_direct_detected(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Riepilogo di quello che è stato letto dalla cappa, prima di salvare."""
+        """Summary of what was read from the hood, before saving."""
         info = self._direct
         if user_input is not None:
             return await self._async_create_direct_entry()
@@ -366,10 +366,10 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             description_placeholders={
                 "device": info.get("device") or info[CONF_DEVICE_ID],
                 "prf": info.get(CONF_PRF) or "-",
-                "codici": str(info.get("codes")),
-                "modello": str(info.get("model_name")),
-                "somiglianza": f"{int(float(info.get('score', 0)) * 100)}%",
-                "non_mappati": ", ".join(str(code) for code in info.get("unknown") or []) or "nessuno",
+                "codes": str(info.get("codes")),
+                "model": str(info.get("model_name")),
+                "similarity": f"{int(float(info.get('score', 0)) * 100)}%",
+                "unmapped": ", ".join(str(code) for code in info.get("unknown") or []) or "none",
             },
         )
 

@@ -1,4 +1,4 @@
-"""Mappa attributi Elica (generata dai data model dell'APK). Non modificare a mano."""
+"""Elica attribute map (generated from the APK data models). Do not edit by hand."""
 
 ATTRIBUTE_BY_NAME = {
     'ErrCode': '165',

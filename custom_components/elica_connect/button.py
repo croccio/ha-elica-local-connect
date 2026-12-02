@@ -1,4 +1,4 @@
-"""Button: reset dei filtri e aggiornamento manuale."""
+"""Button: filter reset and manual support-data export."""
 
 from __future__ import annotations
 
@@ -41,10 +41,9 @@ class ElicaResetFilterButton(ElicaEntity, ButtonEntity):
         super().__init__(
             coordinator,
             f"reset_filter_{filter_id}",
-            f"Reset filtro {filter_type}",
+            translation_key="reset_filter",
         )
         self._filter_type = filter_type
-        self._attr_name = f"Reset filtro {filter_type}"
         self._attr_unique_id = f"elica_connect_{coordinator.device_id}_reset_{filter_id}"
 
     async def async_press(self) -> None:
@@ -56,21 +55,21 @@ class ElicaResetFilterButton(ElicaEntity, ButtonEntity):
 
     @property
     def extra_state_attributes(self):
-        return {**self.extra_attributes(), "filter_id": self._filter_id, "tipo": self._filter_type}
+        return {**self.extra_attributes(), "filter_id": self._filter_id, "filter_type": self._filter_type}
 
 
 class ElicaSupportButton(ElicaEntity, ButtonEntity):
-    """Scarica in un file JSON quello che la cappa espone davvero.
+    """Write what the hood actually exposes to a JSON file.
 
-    È il modo "senza script" per recuperare i dati che mancano: il file finisce
-    nella cartella di configurazione e una notifica spiega dove prenderlo.
+    This is the script-free way to recover missing data: the file is written to
+    the configuration folder and a notification explains where to find it.
     """
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_icon = "mdi:file-download-outline"
 
     def __init__(self, coordinator: ElicaCoordinator) -> None:
-        super().__init__(coordinator, "support_data", "Salva dati di supporto")
+        super().__init__(coordinator, "support_data", translation_key="support_data")
 
     async def async_press(self) -> None:
         entry_data = self.hass.data.get(DOMAIN, {}).get(self.coordinator.entry.entry_id, {})
