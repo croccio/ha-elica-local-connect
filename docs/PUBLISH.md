@@ -73,8 +73,49 @@ git status --short | head -30
 git ls-files | wc -l        # atteso: poche decine di file
 ```
 
-Sulla pagina del repository aggiungi descrizione e topics:
-`home-assistant`, `hacs`, `elica`, `cappe`, `iot`.
+### Descrizione e topics pronti
+
+Campo **Description** del repository (copia una delle due):
+
+```
+Integrazione Home Assistant (non ufficiale) per cappe Elica Connect: controllo cloud (REST + MQTT) e locale Direct WiFi, entità fan/luce/sensori e supporto multi-modello.
+```
+
+```
+Unofficial Home Assistant integration for Elica Connect hoods: cloud (REST + MQTT) and local Direct Wi-Fi control, fan/light/sensor entities, multi-model support.
+```
+
+**Topics** (uno per volta, o incollali separati da virgola):
+
+```
+home-assistant, hacs, homeassistant-integration, elica, cooker-hood, range-hood, iot, mqtt, custom-component
+```
+
+### Note di release (v1.0.0)
+
+```markdown
+Prima release pubblica dell'integrazione non ufficiale per le cappe Elica Connect.
+
+## Cosa fa
+- **Cloud**: login con l'account Elica, comandi via REST e stato in tempo reale via MQTT
+- **Direct WiFi**: controllo locale via HTTP su 192.168.1.1, senza cloud
+- Configurazione guidata: CUID → credenziali dell'access point → verifica, con provisioning
+  della Wi-Fi di casa direttamente da Home Assistant
+- Entità: ventola (3-4 velocità, boost, auto, airmatic), luce, switch, timer, preset,
+  reset filtri, sensori (filtri, allarmi, qualità aria, temperatura, umidità)
+- Multi-modello: le entità nascono dal data model dichiarato dalla cappa
+- Servizi: `set_capability`, `set_preset`, `set_timer`, `reset_filter`,
+  `set_auto_light_pause`, `save_support_data`
+
+## Requisiti
+- Home Assistant 2024.8 o superiore
+- Cloud: account Elica con il prodotto associato
+- Direct: Home Assistant deve raggiungere l'access point della cappa
+
+## Note
+Integrazione non ufficiale, non affiliata a Elica S.p.A. Protocollo ricostruito
+decompilando l'app Elica Connect 3.2.0. L'API cloud può cambiare senza preavviso.
+```
 
 ---
 
