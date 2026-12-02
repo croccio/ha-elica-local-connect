@@ -1,6 +1,7 @@
 # Elica Connect for Home Assistant
 
 [![Marketplace](https://img.shields.io/badge/Marketplace-custom%20integration-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=croccio&repository=ha-elica-local-connect&category=integration)
+[![Donate](https://img.shields.io/badge/Donate-PayPal-00457C?logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=T2ZM4UJSKJ5UL)
 [![Validate](https://github.com/croccio/ha-elica-local-connect/actions/workflows/validate.yml/badge.svg)](https://github.com/croccio/ha-elica-local-connect/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.8%2B-41BDF5.svg)](https://www.home-assistant.io)
@@ -13,6 +14,23 @@ network.
 The protocol was reconstructed by decompiling APK 3.2.0: endpoints, formats and
 models are documented in [`docs/endpoints.md`](docs/endpoints.md) and
 [`docs/protocol.md`](docs/protocol.md).
+
+[![Open in Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=croccio&repository=ha-elica-local-connect&category=integration)
+
+## Support the project
+
+[![Donate with PayPal](https://img.shields.io/badge/Donate_with_PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/donate/?hosted_button_id=T2ZM4UJSKJ5UL)
+
+If this integration is useful to you, you can support its development with a
+PayPal donation.
+
+<p align="center">
+  <a href="https://www.paypal.com/donate/?hosted_button_id=T2ZM4UJSKJ5UL">
+    <img src="assets/paypal-qr.png" alt="PayPal donation QR code" width="180">
+  </a>
+</p>
+
+Scan the QR code or use the button above.
 
 ---
 
