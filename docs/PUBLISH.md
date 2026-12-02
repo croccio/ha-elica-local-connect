@@ -1,27 +1,43 @@
-# Publishing the project on GitHub and HACS
+# Publishing on the Home Assistant Marketplace
 
 This guide takes the project from a local folder to an integration installable
-from HACS. Everything you need is already in the repository; only the GitHub
-steps are left to do.
+from the Home Assistant **Marketplace**. Everything needed is already in the
+repository; only the GitHub and catalog steps are left.
+
+The Marketplace catalog is the same `hacs/default` catalog used by HACS. The
+Marketplace is built into Home Assistant **2026.11+**; older installations can
+still install the repository through HACS.
 
 ---
 
 ## 1. What is already in place
 
-```
+```text
 .
-├── custom_components/elica_connect/     integration (with brand/ and translations/)
+├── custom_components/elica_connect/     integration (brand/, translations/)
 ├── docs/                                SETUP.md, endpoints.md, protocol.md
 ├── tests/                               tests without Home Assistant
 ├── tools/                               elica_cli.py, make_icons.py, datamodel_map.py
 ├── .github/workflows/validate.yml       HACS action + hassfest
 ├── .gitignore                           excludes APK, decompiled/, logs, zip
-├── hacs.json                            metadata for HACS
+├── hacs.json                            catalog metadata (still used by Marketplace)
 ├── LICENSE                              MIT
 └── README.md
 ```
 
-Brand icons in `custom_components/elica_connect/brand/`:
+Marketplace requirements covered here:
+
+- one integration in `custom_components/elica_connect/`;
+- `manifest.json` with `domain`, `documentation`, `issue_tracker`, `codeowners`,
+  `name`, `version`, and `categories`;
+- a `hacs.json` with at least `name`;
+- a `brand/` folder with at least `icon.png`;
+- a complete `translations/en.json`;
+- a public repository with a description, topics, and issues enabled;
+- at least one **full GitHub release**;
+- passing HACS action and hassfest checks.
+
+Brand images live in `custom_components/elica_connect/brand/`:
 
 | File | Size | Purpose |
 |---|---|---|
@@ -51,10 +67,12 @@ grep -n "github.com" custom_components/elica_connect/manifest.json
 "issue_tracker": "https://github.com/croccio/ha-elica-local-connect/issues"
 ```
 
+---
+
 ## 3. Create the repository and upload the code
 
 Create a **public** repository on GitHub called `ha-elica-local-connect`
-(no automatic README, licence or .gitignore: those already exist).
+(no automatic README, licence or `.gitignore`: those already exist).
 
 If the folder is **not** a repository yet:
 
@@ -64,20 +82,15 @@ git add .
 git commit -m "Elica Connect: Home Assistant integration for Elica hoods"
 ```
 
-Then link and upload (pick one of the two):
+Then connect and upload it:
 
 ```bash
-# HTTPS + token (recommended if you have no SSH keys)
 git remote add origin https://github.com/croccio/ha-elica-local-connect.git
-git push -u origin main
-
-# or SSH
-git remote add origin git@github.com:croccio/ha-elica-local-connect.git
 git push -u origin main
 ```
 
-What ends up on GitHub: only the code (`.gitignore` excludes `*.apk`,
-`decompiled/`, `extracted/`, `*.zip`, logs and `__pycache__`). Check before
+Only the source code is published: `.gitignore` excludes `*.apk`,
+`decompiled/`, `extracted/`, `*.zip`, logs and `__pycache__`. Check before
 publishing:
 
 ```bash
@@ -89,19 +102,19 @@ git ls-files | wc -l        # expected: a few dozen files
 
 Repository **Description** field (copy one of the two):
 
-```
+```text
 Home Assistant integration (unofficial) for Elica Connect hoods: local Direct Wi-Fi and cloud control (REST + MQTT), fan/light/sensor entities and multi-model support.
 ```
 
-```
+```text
 Unofficial Home Assistant integration for Elica Connect hoods: cloud (REST + MQTT) and local Direct Wi-Fi control, fan/light/sensor entities, multi-model support.
 ```
 
-**Topics** — required by the HACS action (`The repository has no valid topics`):
-on GitHub, on the repository page, click the gear next to *About* and add at
-least one of these (all of them are recommended):
+**Topics** — required by the catalog and by the HACS action
+(`The repository has no valid topics`). On GitHub, open the repository page,
+click the gear next to *About* and add at least one of these (all recommended):
 
-```
+```text
 home-assistant
 hacs
 integration
@@ -110,12 +123,63 @@ cooker-hood
 ```
 
 The check passes with **any** topic present; the ones above also help
-discovery.
+discovery. From the GitHub CLI:
 
-### Release notes (v1.0.1)
+```bash
+gh repo edit croccio/ha-elica-local-connect \
+  --add-topic home-assistant \
+  --add-topic hacs \
+  --add-topic integration \
+  --add-topic elica \
+  --add-topic cooker-hood
+```
+
+Topics are repository metadata: they are not stored in this repository, so a
+git push alone will not add them.
+
+---
+
+## 4. Translations
+
+Custom integrations **do not use `strings.json`**. The Marketplace and hassfest
+read the finished files in `translations/`:
+
+```text
+custom_components/elica_connect/translations/
+├── en.json     required, complete fallback
+└── it.json     Italian
+```
+
+English is the default; Home Assistant selects the language from the instance
+settings. Keep `en.json` complete and update both files when changing config
+flow, services, issues or entity text.
+
+---
+
+## 5. Create the release
+
+The Marketplace catalog requires at least one **full GitHub release**. A tag
+alone is not enough.
+
+The version in `manifest.json` must match the tag. The current version is
+**1.0.2**:
+
+```bash
+# manifest.json: "version": "1.0.2"
+git tag v1.0.2
+git push origin v1.0.2
+```
+
+Then on GitHub: **Releases → Draft a new release** → tag `v1.0.2` → title
+`1.0.2` → description → **Publish release**.
+
+With `"zip_release": false` in `hacs.json`, the Marketplace downloads the
+repository at the release tag. There is no need to attach a zip.
+
+### Release notes
 
 ```markdown
-Release 1.0.1 of the unofficial integration for Elica Connect hoods.
+Release 1.0.2 of the unofficial integration for Elica Connect hoods.
 
 ## What it does
 - **Cloud**: login with the Elica account, commands via REST and real-time state via MQTT
@@ -127,6 +191,7 @@ Release 1.0.1 of the unofficial integration for Elica Connect hoods.
 - Multi-model: entities are created from the data model declared by the hood
 - Services: `set_capability`, `set_preset`, `set_timer`, `reset_filter`,
   `set_auto_light_pause`, `save_support_data`
+- English default and Italian localization
 
 ## Requirements
 - Home Assistant 2024.8 or later
@@ -140,84 +205,92 @@ by decompiling the Elica Connect 3.2.0 app. The cloud API may change without not
 
 ---
 
-## 4. Create a release (HACS needs it)
+## 6. Install from the Marketplace
 
-The version in `manifest.json` must match the tag.
+The repository link uses a My Home Assistant redirect, so it works without
+knowing the catalog status:
 
-```bash
-# manifest.json: "version": "1.0.1"
-git tag v1.0.1
-git push origin v1.0.1
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=croccio&repository=ha-elica-local-connect&category=integration)
+
+The link is:
+
+```text
+https://my.home-assistant.io/redirect/marketplace_repository/?owner=croccio&repository=ha-elica-local-connect&category=integration
 ```
 
-Then on GitHub: **Releases → Draft a new release** → tag `v1.0.1` → title
-`1.0.1` → description (cloud + Direct, entities, notes) → **Publish release**.
+When the repository is not in the catalog yet, Home Assistant offers to add it
+as a custom repository. Once it is in the catalog, users can install it without
+the link.
 
-With `"zip_release": false` in `hacs.json`, HACS downloads the repository at the
-tag: there is no need to attach a zip.
-
----
-
-## 5. Installing via HACS (custom repository)
+On **Home Assistant < 2026.11**, HACS can still install it as a custom
+repository:
 
 1. HACS → **Integrations**
 2. ⋮ menu → **Custom repositories**
-3. URL: `https://github.com/croccio/ha-elica-local-connect`
-4. Category: **Integration** → Add
-5. Search for **Elica Connect** → **Download**
-6. Restart Home Assistant
-7. *Settings → Devices & services → Add integration → Elica Connect*
-   and follow `docs/SETUP.md`
+3. URL `https://github.com/croccio/ha-elica-local-connect`, category
+   **Integration** → Add
+4. Search for **Elica Connect** → **Download**
+5. Restart Home Assistant
 
 ---
 
-## 6. Getting into the default HACS store
+## 7. Get into the Marketplace catalog
 
-Requirements (all already met except the first two, which depend on GitHub):
+Users can always install the repository from the link. To appear in the
+catalog without a link, open a pull request against
+[`hacs/default`](https://github.com/hacs/default):
 
-- **public** repository with at least one release;
-- valid `hacs.json` (present);
-- `manifest.json` with `version`, `codeowners`, `documentation`, `issue_tracker`;
-- brand icons in `custom_components/elica_connect/brand/`;
-- README with instructions;
-- licence;
-- green **Validate** workflow (HACS action + hassfest).
+1. Fork `hacs/default` and create a branch from `master`.
+2. Add `croccio/ha-elica-local-connect` to the JSON list in the `integration`
+   file, in alphabetical order.
+3. Open the pull request from your personal account, not an organization.
+4. Fill in the template with:
+   - a link to the latest full release;
+   - a link to a passing HACS action run without ignored checks;
+   - a link to a passing hassfest run.
 
-Steps:
+Before opening the PR, make sure all catalog checks pass:
 
-1. Check that the action is green: **Actions** tab of the repository.
-2. Open a PR on <https://github.com/hacs/default> adding a line to the
-   `integration` file, in alphabetical order:
-   ```
-   croccio/ha-elica-local-connect
-   ```
-3. Wait for the review. If the HACS action reports problems, the log says
-   exactly what is missing.
+| Check | Requirement |
+|---|---|
+| Brands | `brand/icon.png` in the integration folder |
+| Manifest | `domain`, `documentation`, `issue_tracker`, `codeowners`, `name`, `version`, `categories` |
+| HACS validation | HACS action green |
+| HACS manifest | `hacs.json` with at least `name` |
+| Archived | repository not archived |
+| Releases | at least one full release |
+| Owner | you own the repository |
+| Repository | description, issues enabled, topics |
+
+The review can take time. A repository with small problems is marked as draft:
+fix them and mark it ready again. An incomplete or inaccurate PR is closed
+without notice.
 
 ---
 
-## 7. Subsequent updates
+## 8. Updates
 
 1. Change the code.
-2. Update `"version"` in `manifest.json` (e.g. `1.0.2`).
-3. Commit, tag and release:
+2. Bump `"version"` in `manifest.json` (for example `1.0.3`).
+3. Commit, tag and publish a new full release:
    ```bash
    git add -A && git commit -m "Fix: ..."
-   git tag v1.0.2 && git push origin main --tags
+   git tag v1.0.3 && git push origin main --tags
    ```
-4. Create the release on GitHub with the same tag.
-
-HACS will show the update to users.
+4. Create the GitHub release with the same tag.
+5. The catalog is refreshed on its next scheduled scan. HACS also shows the
+   update to users on older Home Assistant versions.
 
 ---
 
-## 8. Checks before publishing
+## 9. Checks before publishing
 
 ```bash
 python3 -m unittest discover -s tests -v      # the full test suite
 python3 -m py_compile custom_components/elica_connect/*.py tools/*.py
 python3 -c "import json,glob;[json.load(open(p)) for p in glob.glob('custom_components/elica_connect/**/*.json',recursive=True)]"
-grep -rn "YOUR_GITHUB_USERNAME\|mario-rossi" . --include="*.json" --include="*.md" | grep -v PUBLISH.md
+test ! -f custom_components/elica_connect/strings.json && echo "no strings.json: OK"
+grep -rn "YOUR_GITHUB_USERNAME\|john-doe" . --include="*.json" --include="*.md" | grep -v PUBLISH.md
 ```
 
 The last command must print nothing: it means no placeholders are left.

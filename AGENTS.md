@@ -16,7 +16,8 @@ python3 -m py_compile custom_components/elica_connect/*.py tools/*.py
 ```
 
 `python3 -m unittest discover -s tests -v` is the authoritative check. CI
-(`.github/workflows/validate.yml`) runs only HACS + hassfest, not the tests.
+(`.github/workflows/validate.yml`) runs Marketplace validation (HACS action +
+hassfest), not the tests.
 
 `tools/elica_cli.py` is a manual endpoint/debug CLI and talks to the real
 cloud or hood; it is not needed for normal development. `tests/test_cli_mock.py`
@@ -56,11 +57,14 @@ exercises it against a local fake HTTP server.
   English. `translations/it.json` is the Italian locale and must stay Italian;
   Home Assistant selects the language from the instance settings automatically.
   Localize entity names with `translation_key` (see `entity.py`).
-- Strings exist in `strings.json` and `translations/{en,it}.json`; update all
-  three when changing config/options flow text.
+- Custom integrations do not use `strings.json`; keep `translations/en.json`
+  complete and `translations/it.json` in sync. hassfest validates `en.json`.
+  Brand assets live in `custom_components/elica_connect/brand/`.
 - Release flow is in `docs/PUBLISH.md`: bump `version` in
-  `custom_components/elica_connect/manifest.json`, tag `vX.Y.Z`, publish the
-  GitHub release. `hacs.json` uses `zip_release: false`.
+  `custom_components/elica_connect/manifest.json`, tag `vX.Y.Z`, then publish a
+  **full GitHub release** (a tag alone is not enough for the Marketplace).
+  `hacs.json` is still required by the Marketplace catalog; `zip_release` stays
+  `false`. Catalog entry is a PR to `hacs/default` (`integration` list).
 
 ## Ignore
 

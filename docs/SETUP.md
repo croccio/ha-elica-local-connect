@@ -27,7 +27,23 @@ while adding the integration, and you can also have both configured.
 
 ## 2. Installing the component
 
-### HACS
+### Marketplace (recommended)
+
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=croccio&repository=ha-elica-local-connect&category=integration)
+
+1. Select the badge above, or open the link on the device running Home Assistant.
+2. If the repository is not in the catalog yet, Home Assistant offers to add it
+   as a custom repository: confirm.
+3. Install **Elica Connect**.
+4. Restart only if Home Assistant asks.
+
+The Marketplace is available in Home Assistant **2026.11+**.
+
+After installing, start the setup flow directly:
+
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=elica_connect)
+
+### HACS (legacy, Home Assistant < 2026.11)
 
 1. HACS → Integrations → ⋮ menu → *Custom repositories*
 2. Repository URL, category **Integration** → Add

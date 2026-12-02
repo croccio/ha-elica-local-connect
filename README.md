@@ -1,6 +1,6 @@
 # Elica Connect for Home Assistant
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz)
+[![Marketplace](https://img.shields.io/badge/Marketplace-custom%20integration-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=croccio&repository=ha-elica-local-connect&category=integration)
 [![Validate](https://github.com/croccio/ha-elica-local-connect/actions/workflows/validate.yml/badge.svg)](https://github.com/croccio/ha-elica-local-connect/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.8%2B-41BDF5.svg)](https://www.home-assistant.io)
@@ -70,7 +70,22 @@ created. There are no hardcoded per-model profiles.
 
 ## Installation
 
-### HACS (recommended)
+### Marketplace (recommended)
+
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=croccio&repository=ha-elica-local-connect&category=integration)
+
+1. Select the badge above, or open the link on the device running Home Assistant.
+2. If the repository is not in the catalog yet, Home Assistant offers to add it as a custom repository: confirm.
+3. Install **Elica Connect**.
+4. Restart only if Home Assistant asks.
+
+The Marketplace is available in Home Assistant **2026.11+**.
+
+After installing, start the setup flow directly:
+
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=elica_connect)
+
+### HACS (legacy, Home Assistant < 2026.11)
 
 1. HACS → **Integrations** → ⋮ menu → **Custom repositories**
 2. URL: `https://github.com/croccio/ha-elica-local-connect`
