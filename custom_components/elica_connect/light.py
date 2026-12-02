@@ -43,12 +43,15 @@ class ElicaLight(ElicaEntity, LightEntity):
         super().__init__(coordinator, "light", translation_key="light")
         schema = coordinator.data.schema if coordinator.data else None
         self._supports_color_temp = bool(schema and schema.supports_color_temp)
-        self._attr_supported_color_modes = {ColorMode.BRIGHTNESS}
+        # Home Assistant rejects BRIGHTNESS together with another mode:
+        # COLOR_TEMP already implies brightness support.
         if self._supports_color_temp:
-            self._attr_supported_color_modes.add(ColorMode.COLOR_TEMP)
+            self._attr_supported_color_modes = {ColorMode.COLOR_TEMP}
             self._attr_color_mode = ColorMode.COLOR_TEMP
             self._attr_min_color_temp_kelvin = LIGHT_COLOR_TEMP_MIN_KELVIN
             self._attr_max_color_temp_kelvin = LIGHT_COLOR_TEMP_MAX_KELVIN
+        else:
+            self._attr_supported_color_modes = {ColorMode.BRIGHTNESS}
         if schema and schema.is_snap:
             self._attr_supported_features = LightEntityFeature.EFFECT
             self._attr_effect_list = list(SNAP_LED_MODES.values())

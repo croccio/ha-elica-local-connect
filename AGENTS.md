@@ -55,7 +55,10 @@ exercises it against a local fake HTTP server.
   is only exposed when `fan_mode1` includes value 32. Do not hardcode per-model
   speed lists.
 - The light color temperature protocol is 0..100; `light.py` maps it to a Kelvin
-  range. Keep the raw value in the capability and expose Kelvin to HA.
+  range. Keep the raw value in the capability and expose Kelvin to HA. Home
+  Assistant rejects `ColorMode.BRIGHTNESS` together with any other mode: a
+  color-temp light must advertise `{ColorMode.COLOR_TEMP}` only; brightness is
+  implied.
 - `coordinator.async_send` keeps pending command values and does **not** refresh
   immediately: the cloud REST read can lag and would overwrite optimistic state.
   MQTT (or the delayed fallback refresh) confirms the command.

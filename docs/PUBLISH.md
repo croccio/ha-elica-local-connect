@@ -162,16 +162,16 @@ The Marketplace catalog requires at least one **full GitHub release**. A tag
 alone is not enough.
 
 The version in `manifest.json` must match the tag. The current version is
-**1.0.3**:
+**1.0.4**:
 
 ```bash
-# manifest.json: "version": "1.0.3"
-git tag v1.0.3
-git push origin v1.0.3
+# manifest.json: "version": "1.0.4"
+git tag v1.0.4
+git push origin v1.0.4
 ```
 
-Then on GitHub: **Releases → Draft a new release** → tag `v1.0.3` → title
-`1.0.3` → description → **Publish release**.
+Then on GitHub: **Releases → Draft a new release** → tag `v1.0.4` → title
+`1.0.4` → description → **Publish release**.
 
 With `"zip_release": false` in `hacs.json`, the Marketplace downloads the
 repository at the release tag. There is no need to attach a zip.
@@ -179,7 +179,7 @@ repository at the release tag. There is no need to attach a zip.
 ### Release notes
 
 ```markdown
-Release 1.0.3 of the unofficial integration for Elica Connect hoods.
+Release 1.0.4 of the unofficial integration for Elica Connect hoods.
 
 ## What it does
 - **Cloud**: login with the Elica account, commands via REST and real-time state via MQTT
@@ -194,6 +194,8 @@ Release 1.0.3 of the unofficial integration for Elica Connect hoods.
 - English default and Italian localization
 - Cloud state stays in sync after commands; fan boost levels are explicit
   presets and the light exposes color temperature where supported
+- The light entity registers correctly on models with color temperature
+  (Home Assistant requires COLOR_TEMP to stand alone, not BRIGHTNESS+COLOR_TEMP)
 - AirMatic is only exposed on models whose data model declares it
 
 ## Requirements
@@ -283,11 +285,11 @@ without notice.
 ## 8. Updates
 
 1. Change the code.
-2. Bump `"version"` in `manifest.json` (for example `1.0.4`).
+2. Bump `"version"` in `manifest.json` (for example `1.0.5`).
 3. Commit, tag and publish a new full release:
    ```bash
    git add -A && git commit -m "Fix: ..."
-   git tag v1.0.4 && git push origin main --tags
+   git tag v1.0.5 && git push origin main --tags
    ```
 4. Create the GitHub release with the same tag.
 5. The catalog is refreshed on its next scheduled scan. HACS also shows the

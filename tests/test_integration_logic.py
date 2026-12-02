@@ -385,10 +385,13 @@ class LightTest(unittest.TestCase):
         self.assertEqual(coordinator.sent[-1], {96: 100})
 
     def test_colore_luce(self):
+        from homeassistant.components.light import ColorMode
+
         coordinator = FakeCoordinator(make_state(model={96: 50, 97: 25}))
         light = ElicaLight(coordinator)
         import asyncio
 
+        self.assertEqual(light._attr_supported_color_modes, {ColorMode.COLOR_TEMP})
         self.assertEqual(light.color_temp_kelvin, 3650)
         asyncio.run(light.async_turn_on(color_temp_kelvin=6500, brightness=255))
         self.assertEqual(coordinator.sent[-1], {96: 100, 97: 100})
