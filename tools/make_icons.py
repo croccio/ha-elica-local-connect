@@ -1,127 +1,92 @@
 #!/usr/bin/env python3
-"""Genera le icone del brand per HACS (nessuna dipendenza esterna).
+"""Estrae il logo Elica dall'APK e genera le immagini brand per HACS.
 
-Uso: python3 tools/make_icons.py
-Scrive in custom_components/elica_connect/brand/:
-  icon.png (256x256), icon@2x.png (512x512), logo.png (512x256), logo@2x.png (1024x512)
+Richiede `assets/brand/elica-wordmark.png` (mask del wordmark, bianco su
+trasparente) già estratto con `--extract` dall'APK decompilato.
+
+    python3 tools/make_icons.py --extract   # una tantum, dall'APK in decompiled/
+    python3 tools/make_icons.py             # rigenera le icone dai sorgenti
 """
 
 from __future__ import annotations
 
 import struct
+import sys
 import zlib
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parents[1] / "custom_components" / "elica_connect" / "brand"
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "custom_components" / "elica_connect" / "brand"
+ASSET = ROOT / "assets" / "brand" / "elica-wordmark.png"
+APP_LOGO = ROOT / "decompiled/resources/res/mipmap-xxxhdpi/ic_launcher_foreground.webp"
 
-SUPERSAMPLE = 2
 COLOR_TOP = (27, 36, 48)
 COLOR_BOTTOM = (58, 74, 92)
-WHITE = (255, 255, 255)
-AMBER = (255, 182, 77)
-
-HOOD_BODY = (0.20, 0.30, 0.80, 0.41)
-CHIMNEY = (0.435, 0.14, 0.565, 0.31)
-TAPER = [(0.20, 0.41), (0.80, 0.41), (0.645, 0.60), (0.355, 0.60)]
-LAMP = (0.50, 0.655, 0.055)
+INK = (27, 36, 48)
 
 
-def rounded_rect_alpha(x, y, x0, y0, x1, y1, radius):
-    if x < x0 or x > x1 or y < y0 or y > y1:
-        return 0.0
-    cx = min(max(x, x0 + radius), x1 - radius)
-    cy = min(max(y, y0 + radius), y1 - radius)
-    dx, dy = x - cx, y - cy
-    return 1.0 if dx * dx + dy * dy <= radius * radius else 0.0
-
-
-def in_polygon(x, y, points):
-    inside = False
-    j = len(points) - 1
-    for i in range(len(points)):
-        xi, yi = points[i]
-        xj, yj = points[j]
-        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi:
-            inside = not inside
-        j = i
-    return inside
-
-
-def render_icon(size: int) -> bytes:
-    """Icona quadrata RGBA con sfondo arrotondato e cappa stilizzata."""
-    ss = SUPERSAMPLE
-    big = size * ss
-    acc = [[0.0, 0.0, 0.0, 0.0] for _ in range(big * big)]
-
-    for py in range(big):
-        y = (py + 0.5) / big
-        for px in range(big):
-            x = (px + 0.5) / big
-            r = g = b = a = 0.0
-
-            bg = rounded_rect_alpha(x, y, 0.02, 0.02, 0.98, 0.98, 0.22)
-            if bg > 0:
-                r = COLOR_TOP[0] + (COLOR_BOTTOM[0] - COLOR_TOP[0]) * y
-                g = COLOR_TOP[1] + (COLOR_BOTTOM[1] - COLOR_TOP[1]) * y
-                b = COLOR_TOP[2] + (COLOR_BOTTOM[2] - COLOR_TOP[2]) * y
-                a = bg
-
-            if (
-                rounded_rect_alpha(x, y, *HOOD_BODY, 0.015) > 0
-                or rounded_rect_alpha(x, y, *CHIMNEY, 0.015) > 0
-                or in_polygon(x, y, TAPER)
-            ):
-                r, g, b = WHITE
-                a = 1.0
-
-            dx, dy = x - LAMP[0], y - LAMP[1]
-            d = (dx * dx + dy * dy) ** 0.5
-            if d < LAMP[2]:
-                r, g, b = AMBER
-                a = 1.0
-            elif d < LAMP[2] * 2.2:
-                k = (1 - (d - LAMP[2]) / (LAMP[2] * 1.2)) * 0.35
-                if k > 0:
-                    r = r * (1 - k) + AMBER[0] * k
-                    g = g * (1 - k) + AMBER[1] * k
-                    b = b * (1 - k) + AMBER[2] * k
-                    a = min(1.0, a + k)
-
-            acc[py * big + px] = [r, g, b, a]
-
-    block = big // size
-    rows = bytearray()
-    for oy in range(size):
-        for ox in range(size):
-            r = g = b = a = 0.0
-            for dy in range(block):
-                base = (oy * block + dy) * big + ox * block
-                for dx in range(block):
-                    pr, pg, pb, pa = acc[base + dx]
-                    r += pr * pa
-                    g += pg * pa
-                    b += pb * pa
-                    a += pa
-            n = block * block
-            if a > 0:
-                rows += bytes((
-                    int(max(0, min(255, r / a))),
-                    int(max(0, min(255, g / a))),
-                    int(max(0, min(255, b / a))),
-                    int(max(0, min(255, a / n * 255))),
-                ))
-            else:
-                rows += b"\x00\x00\x00\x00"
-    return bytes(rows)
+# --------------------------------------------------------------------- PNG io
+def read_png(path: Path) -> tuple[int, int, bytes]:
+    raw = path.read_bytes()
+    assert raw[:8] == b"\x89PNG\r\n\x1a\n"
+    pos = 8
+    width = height = 0
+    idat = b""
+    while pos < len(raw):
+        (length,) = struct.unpack("!I", raw[pos : pos + 4])
+        tag = raw[pos + 4 : pos + 8]
+        data = raw[pos + 8 : pos + 8 + length]
+        pos += 12 + length
+        if tag == b"IHDR":
+            width, height, depth, color = struct.unpack("!IIBB", data[:10])
+            assert depth == 8 and color in (6, 2), "serve PNG RGBA o RGB"
+            channels = 4 if color == 6 else 3
+        elif tag == b"IDAT":
+            idat += data
+        elif tag == b"IEND":
+            break
+    data = zlib.decompress(idat)
+    stride = width * channels
+    out = bytearray(width * height * 4)
+    prev = bytearray(stride)
+    offset = 0
+    for y in range(height):
+        filter_type = data[offset]
+        offset += 1
+        line = bytearray(data[offset : offset + stride])
+        offset += stride
+        if filter_type == 1:
+            for i in range(channels, stride):
+                line[i] = (line[i] + line[i - channels]) & 0xFF
+        elif filter_type == 2:
+            for i in range(stride):
+                line[i] = (line[i] + prev[i]) & 0xFF
+        elif filter_type == 3:
+            for i in range(stride):
+                left = line[i - channels] if i >= channels else 0
+                line[i] = (line[i] + ((left + prev[i]) >> 1)) & 0xFF
+        elif filter_type == 4:
+            for i in range(stride):
+                a = line[i - channels] if i >= channels else 0
+                b = prev[i]
+                c = prev[i - channels] if i >= channels else 0
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                line[i] = (line[i] + pr) & 0xFF
+        prev = line
+        for x in range(width):
+            src = x * channels
+            dst = (y * width + x) * 4
+            out[dst : dst + 3] = line[src : src + 3]
+            out[dst + 3] = line[src + 3] if channels == 4 else 255
+    return width, height, bytes(out)
 
 
 def write_png(path: Path, width: int, height: int, rgba: bytes) -> None:
     def chunk(tag: bytes, data: bytes) -> bytes:
-        return (
-            struct.pack("!I", len(data))
-            + tag
-            + data
-            + struct.pack("!I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+        return struct.pack("!I", len(data)) + tag + data + struct.pack(
+            "!I", zlib.crc32(tag + data) & 0xFFFFFFFF
         )
 
     raw = b"".join(
@@ -136,26 +101,142 @@ def write_png(path: Path, width: int, height: int, rgba: bytes) -> None:
     )
 
 
-def make_logo(path: Path, width: int, height: int) -> None:
-    """Logo orizzontale: icona a sinistra su fondo trasparente."""
-    side = height
-    icon = render_icon(side)
+# ------------------------------------------------------------------ wordmark
+def extract_wordmark() -> None:
+    """Dal foreground dell'icona app ricava il wordmark su trasparente."""
+    width, height, rgba = read_png(APP_LOGO.with_suffix(".png"))
+    mask = bytearray(width * height * 4)
+    for index in range(width * height):
+        r, g, b, a = rgba[index * 4 : index * 4 + 4]
+        lum = (r * 299 + g * 587 + b * 114) // 1000
+        alpha = (lum * a) // 255
+        mask[index * 4 : index * 4 + 4] = bytes((255, 255, 255, alpha))
+    # ritaglio sul contenuto
+    min_x, min_y, max_x, max_y = width, height, 0, 0
+    for y in range(height):
+        for x in range(width):
+            if mask[(y * width + x) * 4 + 3] > 8:
+                min_x, max_x = min(min_x, x), max(max_x, x)
+                min_y, max_y = min(min_y, y), max(max_y, y)
+    if max_x <= min_x or max_y <= min_y:
+        raise SystemExit("wordmark non trovato nel foreground dell'app")
+    cw, ch = max_x - min_x + 1, max_y - min_y + 1
+    cropped = bytearray(cw * ch * 4)
+    for y in range(ch):
+        src = ((y + min_y) * width + min_x) * 4
+        cropped[y * cw * 4 : (y + 1) * cw * 4] = mask[src : src + cw * 4]
+    ASSET.parent.mkdir(parents=True, exist_ok=True)
+    write_png(ASSET, cw, ch, bytes(cropped))
+    print(f"wordmark estratto: {ASSET} ({cw}x{ch})")
+
+
+def load_wordmark() -> tuple[int, int, bytes]:
+    if not ASSET.exists():
+        raise SystemExit(
+            "manca assets/brand/elica-wordmark.png: esegui prima "
+            "'python3 tools/make_icons.py --extract' con l'APK decompilato"
+        )
+    return read_png(ASSET)
+
+
+# --------------------------------------------------------------- compositing
+def sample(word_w, word_h, pixels, x, y):
+    """Campionamento bilineare della maschera (alpha in [0,1])."""
+    fx = max(0.0, min(word_w - 1.0, x))
+    fy = max(0.0, min(word_h - 1.0, y))
+    x0, y0 = int(fx), int(fy)
+    x1, y1 = min(word_w - 1, x0 + 1), min(word_h - 1, y0 + 1)
+    tx, ty = fx - x0, fy - y0
+    def alpha(px, py):
+        return pixels[(py * word_w + px) * 4 + 3] / 255.0
+    a00, a10 = alpha(x0, y0), alpha(x1, y0)
+    a01, a11 = alpha(x0, y1), alpha(x1, y1)
+    top = a00 * (1 - tx) + a10 * tx
+    bottom = a01 * (1 - tx) + a11 * tx
+    return top * (1 - ty) + bottom * ty
+
+
+def blend(dst, index, color, alpha):
+    r, g, b, a = dst[index * 4 : index * 4 + 4]
+    na = alpha + (a / 255.0) * (1 - alpha)
+    if na <= 0:
+        dst[index * 4 : index * 4 + 4] = b"\x00\x00\x00\x00"
+        return
+    dst[index * 4] = int((color[0] * alpha + r * (a / 255.0) * (1 - alpha)) / na)
+    dst[index * 4 + 1] = int((color[1] * alpha + g * (a / 255.0) * (1 - alpha)) / na)
+    dst[index * 4 + 2] = int((color[2] * alpha + b * (a / 255.0) * (1 - alpha)) / na)
+    dst[index * 4 + 3] = int(na * 255)
+
+
+def rounded_alpha(x, y, size, radius):
+    h = size / 2
+    dx = max(0.0, abs(x - h) - (h - radius))
+    dy = max(0.0, abs(y - h) - (h - radius))
+    return 1.0 if dx * dx + dy * dy <= radius * radius else 0.0
+
+
+def make_icon(size: int, word_w: int, word_h: int, word: bytes) -> bytes:
+    canvas = bytearray(size * size * 4)
+    radius = size * 0.22
+    for y in range(size):
+        for x in range(size):
+            if rounded_alpha(x + 0.5, y + 0.5, size, radius) <= 0:
+                continue
+            t = y / size
+            index = y * size + x
+            canvas[index * 4] = int(COLOR_TOP[0] + (COLOR_BOTTOM[0] - COLOR_TOP[0]) * t)
+            canvas[index * 4 + 1] = int(COLOR_TOP[1] + (COLOR_BOTTOM[1] - COLOR_TOP[1]) * t)
+            canvas[index * 4 + 2] = int(COLOR_TOP[2] + (COLOR_BOTTOM[2] - COLOR_TOP[2]) * t)
+            canvas[index * 4 + 3] = 255
+
+    target_w = size * 0.72
+    scale = target_w / word_w
+    target_h = word_h * scale
+    left = (size - target_w) / 2
+    top = (size - target_h) / 2
+    for y in range(int(top), int(top + target_h) + 1):
+        for x in range(int(left), int(left + target_w) + 1):
+            if not (0 <= x < size and 0 <= y < size):
+                continue
+            sx = (x + 0.5 - left) / scale
+            sy = (y + 0.5 - top) / scale
+            alpha = sample(word_w, word_h, word, sx, sy)
+            if alpha > 0.004:
+                blend(canvas, y * size + x, (255, 255, 255), alpha)
+    return bytes(canvas)
+
+
+def make_logo(width: int, height: int, word_w: int, word_h: int, word: bytes) -> bytes:
     canvas = bytearray(width * height * 4)
-    for y in range(side):
-        start = (y * width) * 4
-        canvas[start : start + side * 4] = icon[y * side * 4 : (y + 1) * side * 4]
-    write_png(path, width, height, bytes(canvas))
+    target_w = width * 0.66
+    scale = target_w / word_w
+    target_h = word_h * scale
+    left = (width - target_w) / 2
+    top = (height - target_h) / 2
+    for y in range(int(top), int(top + target_h) + 1):
+        for x in range(int(left), int(left + target_w) + 1):
+            if not (0 <= x < width and 0 <= y < height):
+                continue
+            sx = (x + 0.5 - left) / scale
+            sy = (y + 0.5 - top) / scale
+            alpha = sample(word_w, word_h, word, sx, sy)
+            if alpha > 0.004:
+                blend(canvas, y * width + x, INK, alpha)
+    return bytes(canvas)
 
 
 def main() -> int:
+    if "--extract" in sys.argv:
+        # il foreground webp va convertito prima con: sips -s format png
+        extract_wordmark()
     OUT.mkdir(parents=True, exist_ok=True)
+    word_w, word_h, word = load_wordmark()
     for size, name in ((256, "icon.png"), (512, "icon@2x.png")):
-        write_png(OUT / name, size, size, render_icon(size))
+        write_png(OUT / name, size, size, make_icon(size, word_w, word_h, word))
         print(f"scritto {name} ({size}x{size})")
-    make_logo(OUT / "logo.png", 512, 256)
-    print("scritto logo.png (512x256)")
-    make_logo(OUT / "logo@2x.png", 1024, 512)
-    print("scritto logo@2x.png (1024x512)")
+    for (w, h, name) in ((512, 256, "logo.png"), (1024, 512, "logo@2x.png")):
+        write_png(OUT / name, w, h, make_logo(w, h, word_w, word_h, word))
+        print(f"scritto {name} ({w}x{h})")
     return 0
 
 

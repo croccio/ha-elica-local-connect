@@ -2,13 +2,13 @@
   "domain": "elica_connect",
   "name": "Elica Connect",
   "codeowners": [
-    "@TUO_USERNAME_GITHUB"
+    "@croccio"
   ],
   "config_flow": true,
-  "documentation": "https://github.com/TUO_USERNAME_GITHUB/elica-connect-ha",
+  "documentation": "https://github.com/croccio/elica-connect-ha",
   "integration_type": "hub",
   "iot_class": "cloud_push",
-  "issue_tracker": "https://github.com/TUO_USERNAME_GITHUB/elica-connect-ha/issues",
+  "issue_tracker": "https://github.com/croccio/elica-connect-ha/issues",
   "loggers": [
     "custom_components.elica_connect"
   ],

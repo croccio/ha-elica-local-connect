@@ -5,10 +5,12 @@ Integrazione non ufficiale per le cappe smart Elica (app **Elica Connect**,
 endpoint e formati sono in [`docs/endpoints.md`](docs/endpoints.md) e
 [`docs/protocol.md`](docs/protocol.md).
 
-Non è affiliata a Elica S.p.A. né a Reply Connect.
+Non è affiliata a Elica S.p.A. né a Reply Connect. Il nome e il logo Elica sono
+marchi dei rispettivi titolari e sono usati solo per identificare il prodotto
+con cui l'integrazione funziona.
 
 [![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz)
-[![Validate](https://github.com/TUO_USERNAME_GITHUB/elica-connect-ha/actions/workflows/validate.yml/badge.svg)](https://github.com/TUO_USERNAME_GITHUB/elica-connect-ha/actions/workflows/validate.yml)
+[![Validate](https://github.com/croccio/elica-connect-ha/actions/workflows/validate.yml/badge.svg)](https://github.com/croccio/elica-connect-ha/actions/workflows/validate.yml)
 
 **Guida completa di installazione e configurazione: [`docs/SETUP.md`](docs/SETUP.md).**
 **Pubblicazione su GitHub/HACS: [`docs/PUBLISH.md`](docs/PUBLISH.md).**

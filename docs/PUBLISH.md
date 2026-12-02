@@ -34,23 +34,20 @@ Si rigenerano con `python3 tools/make_icons.py` (nessuna dipendenza esterna).
 
 ---
 
-## 2. Sostituisci il segnaposto
+## 2. Nome utente e URL (già impostati)
 
-In `custom_components/elica_connect/manifest.json` c'è `TUO_USERNAME_GITHUB` in
-tre punti: `codeowners`, `documentation`, `issue_tracker`.
-
-```bash
-# esempio: username "mario-rossi", repo "elica-connect-ha"
-sed -i '' 's/TUO_USERNAME_GITHUB/mario-rossi/g' custom_components/elica_connect/manifest.json
-```
-
-Su Linux usa `sed -i` senza `''`. Verifica:
+`manifest.json` e i badge del README puntano già a **`croccio/elica-connect-ha`**.
+Se cambi nome al repository, aggiorna questi tre campi:
 
 ```bash
 grep -n "github.com" custom_components/elica_connect/manifest.json
 ```
 
----
+```json
+"codeowners": ["@croccio"],
+"documentation": "https://github.com/croccio/elica-connect-ha",
+"issue_tracker": "https://github.com/croccio/elica-connect-ha/issues"
+```
 
 ## 3. Crea il repository e carica il codice
 
@@ -63,7 +60,7 @@ cd "percorso/della/cartella"
 git init -b main
 git add .
 git commit -m "Elica Connect: integrazione Home Assistant per cappe Elica"
-git remote add origin git@github.com:TUO_USERNAME_GITHUB/elica-connect-ha.git
+git remote add origin git@github.com:croccio/elica-connect-ha.git
 git push -u origin main
 ```
 
@@ -103,7 +100,7 @@ non serve allegare zip.
 
 1. HACS → **Integrazioni**
 2. menu ⋮ → **Custom repositories**
-3. URL: `https://github.com/TUO_USERNAME_GITHUB/elica-connect-ha`
+3. URL: `https://github.com/croccio/elica-connect-ha`
 4. Categoria: **Integration** → Aggiungi
 5. Cerca **Elica Connect** → **Download**
 6. Riavvia Home Assistant
@@ -130,7 +127,7 @@ Passi:
 2. Fai una PR su <https://github.com/hacs/default> aggiungendo una riga al file
    `integration`, in ordine alfabetico:
    ```
-   TUO_USERNAME_GITHUB/elica-connect-ha
+   croccio/elica-connect-ha
    ```
 3. Attendi la review. Se l'action HACS segnala problemi, il log dice esattamente
    cosa manca.
@@ -158,7 +155,7 @@ HACS mostrerà l'aggiornamento agli utenti.
 python3 -m unittest discover -s tests -v      # 50 test
 python3 -m py_compile custom_components/elica_connect/*.py tools/*.py
 python3 -c "import json,glob;[json.load(open(p)) for p in glob.glob('custom_components/elica_connect/**/*.json',recursive=True)]"
-grep -rn "TUO_USERNAME_GITHUB" . --include="*.json" --include="*.md" | grep -v PUBLISH.md
+grep -rn "TUO_USERNAME_GITHUB\|mario-rossi" . --include="*.json" --include="*.md" | grep -v PUBLISH.md
 ```
 
 L'ultimo comando non deve stampare nulla: significa che non sono rimasti
