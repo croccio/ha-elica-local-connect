@@ -22,6 +22,7 @@ con cui l'integrazione funziona.
 | Come parla alla cappa | REST + MQTT | HTTP verso `192.168.1.1` |
 | Internet | richiesto | non richiesto |
 | HA deve stare sulla rete della cappa | no | sì |
+| Configura la Wi-Fi della cappa da HA | – | sì (come l'app) |
 | Preset, filtri, stato push | sì | no (polling) |
 
 Si scelgono durante l'aggiunta dell'integrazione; i dettagli passo passo, i

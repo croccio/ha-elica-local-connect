@@ -155,7 +155,30 @@ Deve uscire `risultato: OK` con la tabella `REFID / attributo / valore`.
 Se il file `device_info` risponde ma `status` dà `NOT_AUTHORIZED`, aggiorna il
 repository: la password di servizio è già corretta nelle versioni recenti.
 
-### 4.4 Aggiunta in Home Assistant
+### 4.4 Configurare la Wi-Fi della cappa dalla configurazione (opzionale)
+
+Se la cappa è ancora in modalità configurazione (AP `ELICA-xxxx`), puoi darle le
+credenziali della rete di casa direttamente da HA, come fa l'app:
+
+1. Inserisci l'indirizzo dell'AP (`192.168.1.1`) e premi **Invia**.
+2. Nella schermata **Cappa raggiungibile** scegli **Configura la rete Wi-Fi della cappa**.
+3. La schermata mostra le reti viste dalla cappa; seleziona la tua (2,4 GHz, WPA2),
+   inserisci la password e conferma. Se la rete non compare, scrivi il nome a mano.
+4. HA invia `POST /ntwk_parameters` e attende fino a 40 secondi che la cappa
+   riporti lo stato.
+5. Esito:
+   - **`CLOUD_CONNECTED`** → la cappa è online nel cloud: l'entry Direct non viene
+     creata, aggiungi l'integrazione con **Account Elica (cloud)** (§3).
+   - **`CONNECTED`** → la cappa è sulla tua rete ma non ha raggiunto il cloud:
+     trova il suo IP e usa la modalità Direct con quell'indirizzo (§4.2, §4.5).
+   - **nessuno stato** → la cappa ha accettato le credenziali ma non risponde più
+     sull'AP: cerca il suo IP nella lista DHCP del router e usa quello.
+
+Attenzione: dopo l'invio la cappa **lascia l'access point**. Se qualcosa va storto
+e non trovi il suo IP, torna in modalità configurazione tenendo premuto il tasto
+Wi-Fi per ~3 secondi.
+
+### 4.5 Aggiunta in Home Assistant
 
 1. *Impostazioni → Dispositivi e servizi → Aggiungi integrazione* → **Elica Connect**
 2. Scegli **Direct WiFi (AP 192.168.1.1)**
@@ -166,7 +189,7 @@ repository: la password di servizio è già corretta nelle versioni recenti.
    CUID, PRF, numero di codici letti, schema più simile e codici non previsti
 5. Premi **Invia** per salvare
 
-### 4.5 Entità create (Direct)
+### 4.6 Entità create (Direct)
 
 Le stesse della modalità cloud **tranne**:
 
@@ -177,7 +200,7 @@ Le stesse della modalità cloud **tranne**:
 Lo stato arriva in polling (default 60 s, configurabile). I comandi sono
 ottimistici: l'interfaccia si aggiorna subito e riconferma al ciclo successivo.
 
-### 4.6 Problemi tipici (Direct)
+### 4.7 Problemi tipici (Direct)
 
 | Messaggio in HA | Causa | Rimedio |
 |---|---|---|
@@ -186,7 +209,7 @@ ottimistici: l'interfaccia si aggiorna subito e riconferma al ciclo successivo.
 | `La cappa ha rifiutato la password di servizio` | firmware con password diversa | aggiorna l'integrazione; se persiste, apri una segnalazione con il pulsante *Salva dati di supporto* |
 | Entità presenti ma comandi senza effetto | comando accettato ma non applicato | controlla in `direct status` se il valore cambia; se non cambia, la cappa ignora quel codice |
 
-### 4.7 Limiti
+### 4.8 Limiti
 
 - niente preset, filtri né telemetria cloud;
 - se la LAN di casa è `192.168.1.0/24` c'è conflitto con l'AP della cappa: usa il

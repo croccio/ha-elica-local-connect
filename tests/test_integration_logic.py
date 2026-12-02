@@ -511,3 +511,48 @@ class SupportPayloadTest(unittest.TestCase):
         self.assertEqual(non_mappati.get(200), "capability_200")
         # 97 (colore luce) invece è dichiarato dal DM8: non è "non mappato"
         self.assertNotIn(97, non_mappati)
+
+
+class WifiProvisioningTest(unittest.TestCase):
+    """Provisioning Wi-Fi dal config flow (come fa l'app)."""
+
+    def test_parse_ssid_list(self):
+        from custom_components.elica_connect.direct import parse_ssids
+
+        payload = {
+            "SSID_LIST": [
+                {"SSID_NAME": "Casa", "SSID_AUTH": "WPA2", "SSID_RSSI": -40},
+                {"SSID_NAME": "Vicino", "SSID_AUTH": "WPA2", "SSID_RSSI": -70},
+                {"SSID_AUTH": "WPA2", "SSID_RSSI": -50},
+                {"SSID_NAME": "Guest", "SSID_AUTH": "OPEN", "SSID_RSSI": -55},
+            ]
+        }
+        reti = parse_ssids(payload)
+        self.assertEqual([net["name"] for net in reti], ["Casa", "Guest", "Vicino"])
+        self.assertEqual(reti[1]["auth"], "OPEN")
+
+    def test_parse_ssid_list_vuota(self):
+        from custom_components.elica_connect.direct import parse_ssids
+
+        self.assertEqual(parse_ssids({}), [])
+        self.assertEqual(parse_ssids({"SSID_LIST": []}), [])
+
+    def test_payload_rete(self):
+        from custom_components.elica_connect.const import DIRECT_USER_PASSWORD
+        from custom_components.elica_connect.direct import build_network_payload
+
+        payload = build_network_payload("Casa", "segreta", "WPA2")
+        self.assertEqual(payload["SSID"], "Casa")
+        self.assertEqual(payload["AUTH"], "WPA2")
+        self.assertEqual(payload["PWD"], "segreta")
+        self.assertEqual(payload["ServerIP"], "0.0.0.0")
+        self.assertEqual(payload["ServerURL"], "cloudprodmqtt.elica.com")
+        self.assertEqual(payload["ServerPort"], "1883")
+        self.assertEqual(payload["AUTH_PWD"], DIRECT_USER_PASSWORD)
+
+    def test_payload_rete_aperta(self):
+        from custom_components.elica_connect.direct import build_network_payload
+
+        payload = build_network_payload("Bar", "", "OPEN")
+        self.assertEqual(payload["PWD"], "")
+        self.assertEqual(payload["AUTH"], "OPEN")

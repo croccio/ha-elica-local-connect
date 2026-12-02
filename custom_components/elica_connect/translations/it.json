@@ -35,6 +35,28 @@
       "direct_detected": {
         "title": "Cappa riconosciuta",
         "description": "Ho letto i dati dalla cappa:\n\n- CUID: `{device}`\n- PRF: `{prf}`\n- codici funzione letti: {codici}\n- schema più simile: **{modello}** (somiglianza {somiglianza})\n- codici non previsti dallo schema: {non_mappati}\n\nPremi **Invia** per salvare. Non serve nessuno script.\n\nSe in futuro una funzione non comparirà in Home Assistant, usa il pulsante **Salva dati di supporto** del dispositivo: crea un file con i codici letti e una notifica ti dice dove trovarlo."
+      },
+      "direct_choice": {
+        "title": "Cappa raggiungibile",
+        "description": "Vuoi configurare ora la rete Wi-Fi della cappa (come fa l'app) oppure salvare subito questa connessione Direct?",
+        "menu_options": {
+          "direct_wifi": "Configura la rete Wi-Fi della cappa",
+          "direct_detected": "Salva subito (usa la cappa in Direct)"
+        }
+      },
+      "direct_wifi": {
+        "title": "Configura la Wi-Fi della cappa",
+        "description": "Reti viste dalla cappa: {reti}\n\nInserisci la rete di casa (2,4 GHz, WPA2). Attenzione: {attenzione}.",
+        "data": {
+          "wifi_ssid": "Rete",
+          "wifi_ssid_manual": "Nome rete (se non in elenco)",
+          "wifi_password": "Password della rete",
+          "wifi_auth": "Sicurezza"
+        }
+      },
+      "direct_wifi_done": {
+        "title": "Configurazione inviata",
+        "description": "La cappa ha ricevuto le credenziali per **{ssid}**.\nStato riportato: `{stato}`.\n\nSe è `CLOUD_CONNECTED` la cappa è online nel cloud: chiudi qui e aggiungi l'integrazione con **Account Elica (cloud)**. Se resta `CONNECTED`, la cappa è sulla tua rete: trova il suo IP e usa la modalità Direct con quell'indirizzo."
       }
     },
     "error": {
@@ -44,10 +66,15 @@
       "no_devices": "Nessun device associato all'account.",
       "unknown": "Errore imprevisto.",
       "no_status": "La cappa ha risposto ma non ha restituito lo stato delle funzioni.",
-      "unauthorized_direct": "La cappa ha rifiutato la password di servizio: aggiorna l'integrazione (il modello potrebbe usare una password diversa)."
+      "unauthorized_direct": "La cappa ha rifiutato la password di servizio: aggiorna l'integrazione (il modello potrebbe usare una password diversa).",
+      "wifi_ssid_missing": "Indica il nome della rete.",
+      "wifi_scan_failed": "La cappa non ha restituito l'elenco delle reti: puoi inserire il nome a mano.",
+      "wifi_wrong_password": "Password della rete rifiutata dalla cappa.",
+      "wifi_ssid_not_found": "La cappa non trova quella rete: controlla il nome (2,4 GHz)."
     },
     "abort": {
-      "already_configured": "Account già configurato."
+      "already_configured": "Account già configurato.",
+      "wifi_cloud_ok": "Wi-Fi configurata: la cappa è ora collegata al cloud. Aggiungi l'integrazione con l'account Elica per controllarla."
     }
   },
   "options": {

@@ -6,6 +6,8 @@ import logging
 import uuid
 from typing import Any
 
+import asyncio
+
 import voluptuous as vol
 
 from homeassistant import config_entries
@@ -174,12 +176,125 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         "unknown": unknown,
                         "codes": len(model),
                     }
-                    return await self.async_step_direct_detected()
+                    return await self.async_step_direct_choice()
 
         return self.async_show_form(
             step_id="direct",
             data_schema=vol.Schema({vol.Required(CONF_HOST, default=DIRECT_HOST): str}),
             errors=errors,
+        )
+
+    async def async_step_direct_choice(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Dopo la connessione all'AP: salvare subito o configurare la Wi-Fi di casa."""
+        return self.async_show_menu(
+            step_id="direct_choice",
+            menu_options=["direct_wifi", "direct_detected"],
+        )
+
+    async def async_step_direct_wifi(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Invia alla cappa le credenziali della rete di casa (come fa l'app)."""
+        errors: dict[str, str] = {}
+        info = self._direct
+        api = ElicaDirectApi(async_get_clientsession(self.hass), info[CONF_HOST])
+
+        if user_input is not None:
+            ssid = (user_input.get(CONF_WIFI_SSID_MANUAL) or user_input.get(CONF_WIFI_SSID) or "").strip()
+            password = user_input.get(CONF_WIFI_PASSWORD) or ""
+            auth = user_input.get(CONF_WIFI_AUTH) or "WPA2"
+            if not ssid:
+                errors["base"] = "wifi_ssid_missing"
+            else:
+                try:
+                    await api.configure_network(ssid, password, auth)
+                except ElicaDirectError as err:
+                    message = str(err).upper()
+                    if "WRONG_PASSWORD" in message or "AUTH" in message:
+                        errors["base"] = "wifi_wrong_password"
+                    elif "SSID" in message:
+                        errors["base"] = "wifi_ssid_not_found"
+                    else:
+                        # la cappa può chiudere l'AP subito dopo: non è un errore
+                        _LOGGER.debug("connessione persa dopo l'invio (atteso): %s", err)
+                if not errors:
+                    status = await self._async_wait_wifi(api)
+                    self._wifi_result = {"ssid": ssid, "status": status}
+                    return await self.async_step_direct_wifi_done()
+
+        networks: list[dict[str, Any]] = []
+        try:
+            networks = await api.scan_ssids()
+        except ElicaDirectError as err:
+            _LOGGER.debug("scansione reti non riuscita: %s", err)
+            errors.setdefault("base", "wifi_scan_failed")
+
+        names = [net["name"] for net in networks] or ["(nessuna rete rilevata)"]
+        schema: dict[Any, Any] = {}
+        if networks:
+            schema[vol.Required(CONF_WIFI_SSID, default=names[0])] = vol.In(names)
+        schema[vol.Optional(CONF_WIFI_SSID_MANUAL)] = str
+        schema[vol.Required(CONF_WIFI_PASSWORD, default="")] = str
+        schema[vol.Required(CONF_WIFI_AUTH, default="WPA2")] = vol.In(
+            ["WPA2", "WPA/WPA2", "WPA", "WEP", "OPEN"]
+        )
+
+        return self.async_show_form(
+            step_id="direct_wifi",
+            data_schema=vol.Schema(schema),
+            errors=errors,
+            description_placeholders={
+                "reti": ", ".join(f"{net['name']} ({net['auth']})" for net in networks[:8])
+                or "nessuna: inserisci il nome a mano",
+                "attenzione": "dopo l'invio la cappa lascia l'access point",
+            },
+        )
+
+    async def _async_wait_wifi(self, api: ElicaDirectApi) -> str | None:
+        """Attende che la cappa riporti CONNECTED / CLOUD_CONNECTED."""
+        for _ in range(20):
+            await asyncio.sleep(2)
+            try:
+                status = await api.wifi_status()
+            except ElicaDirectError:
+                continue
+            if status and status.upper() in ("CONNECTED", "CLOUD_CONNECTING", "CLOUD_CONNECTED"):
+                return status
+        return None
+
+    async def async_step_direct_wifi_done(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Esito del provisioning: la cappa ora è sulla rete di casa."""
+        result = getattr(self, "_wifi_result", {})
+        if user_input is not None:
+            status = (result.get("status") or "").upper()
+            if "CLOUD" in status:
+                return self.async_abort(reason="wifi_cloud_ok")
+            return await self._async_create_direct_entry()
+
+        return self.async_show_form(
+            step_id="direct_wifi_done",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "ssid": result.get("ssid", "-"),
+                "stato": result.get("status") or "non rilevato",
+            },
+        )
+
+    async def _async_create_direct_entry(self) -> FlowResult:
+        info = self._direct
+        await self.async_set_unique_id(f"direct_{info[CONF_DEVICE_ID]}")
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(
+            title=f"{NAME} diretta ({info[CONF_HOST]})",
+            data={
+                CONF_TRANSPORT: TRANSPORT_DIRECT,
+                CONF_HOST: info[CONF_HOST],
+                CONF_DEVICE_ID: info[CONF_DEVICE_ID],
+                CONF_DEVICES: [info[CONF_DEVICE_ID]],
+                CONF_DATA_MODEL_IDX: info[CONF_DATA_MODEL_IDX],
+                CONF_REFIDS: info[CONF_REFIDS],
+                CONF_PRF: info[CONF_PRF],
+            },
         )
 
     async def async_step_direct_detected(
@@ -188,20 +303,7 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Riepilogo di quello che è stato letto dalla cappa, prima di salvare."""
         info = self._direct
         if user_input is not None:
-            await self.async_set_unique_id(f"direct_{info[CONF_DEVICE_ID]}")
-            self._abort_if_unique_id_configured()
-            return self.async_create_entry(
-                title=f"{NAME} diretta ({info[CONF_HOST]})",
-                data={
-                    CONF_TRANSPORT: TRANSPORT_DIRECT,
-                    CONF_HOST: info[CONF_HOST],
-                    CONF_DEVICE_ID: info[CONF_DEVICE_ID],
-                    CONF_DEVICES: [info[CONF_DEVICE_ID]],
-                    CONF_DATA_MODEL_IDX: info[CONF_DATA_MODEL_IDX],
-                    CONF_REFIDS: info[CONF_REFIDS],
-                    CONF_PRF: info[CONF_PRF],
-                },
-            )
+            return await self._async_create_direct_entry()
 
         return self.async_show_form(
             step_id="direct_detected",
