@@ -167,6 +167,24 @@ def _check_result(response: Any) -> None:
         raise ElicaDirectError(f"cappa: {error} / {reason}")
 
 
+def ap_credentials(cuid: str) -> tuple[str, str]:
+    """SSID e password dell'access point della cappa, come li calcola l'app.
+
+    SSID = "ELICA_" + primi 4 caratteri del CUID
+    password = resto del CUID
+    """
+    value = (cuid or "").strip().upper()
+    if len(value) < 6:
+        raise ElicaDirectError("CUID troppo corto: servono almeno 6 caratteri")
+    return f"ELICA_{value[:4]}", value[4:]
+
+
+def ap_join_command(cuid: str, interface: str = "wlan0") -> str:
+    """Comando `ha` per collegare Home Assistant OS all'AP della cappa."""
+    ssid, password = ap_credentials(cuid)
+    return f'ha network update {interface} --wifi-ssid "{ssid}" --wifi-psk "{password}"'
+
+
 def parse_ssids(payload: Any) -> list[dict[str, Any]]:
     """Normalizza la risposta di /ssid_list in una lista di reti."""
     networks = []

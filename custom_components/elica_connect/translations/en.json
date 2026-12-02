@@ -57,6 +57,17 @@
       "direct_wifi_done": {
         "title": "Configuration sent",
         "description": "The hood received the credentials for **{ssid}**.\nReported state: `{stato}`.\n\nIf it is `CLOUD_CONNECTED` the hood is online in the cloud: close here and add the integration with the **Elica account (cloud)**. If it stays `CONNECTED`, the hood is on your network: find its IP and use Direct mode with that address."
+      },
+      "direct_cuid": {
+        "title": "Hood in setup mode",
+        "description": "Enter the hood's **CUID** (see the label or the QR code). It is used to compute the access point SSID and password, like the app does.",
+        "data": {
+          "cuid": "CUID"
+        }
+      },
+      "direct_ap": {
+        "title": "Connect Home Assistant to the hood",
+        "description": "Put the hood in setup mode (hold the Wi-Fi key ~3 s) and connect Home Assistant to this network:\n\n- **SSID**: `{ssid}`\n- **Password**: `{password}`\n\nIf HA is Home Assistant OS with console access:\n`{comando}`\n\nThen press **Submit** to verify that `192.168.1.1` answers.\n\nNote: joining the hood AP costs you internet, unless the host has a second interface."
       }
     },
     "error": {
@@ -70,7 +81,8 @@
       "wifi_ssid_missing": "Enter the network name.",
       "wifi_scan_failed": "The hood did not return the network list: you can type the name manually.",
       "wifi_wrong_password": "The hood rejected the network password.",
-      "wifi_ssid_not_found": "The hood cannot find that network: check the name (2.4 GHz)."
+      "wifi_ssid_not_found": "The hood cannot find that network: check the name (2.4 GHz).",
+      "cuid_invalid": "Invalid CUID: at least 6 characters."
     },
     "abort": {
       "already_configured": "Account già configurato.",

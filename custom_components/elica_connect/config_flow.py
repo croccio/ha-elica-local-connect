@@ -35,7 +35,13 @@ from .const import (
     TRANSPORT_DIRECT,
 )
 from .datamodel import guess, load
-from .direct import ElicaDirectApi, ElicaDirectError, parse_status_payload
+from .direct import (
+    ElicaDirectApi,
+    ElicaDirectError,
+    ap_credentials,
+    ap_join_command,
+    parse_status_payload,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -50,6 +56,9 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._devices: list[dict[str, Any]] = []
         self._direct_host: str | None = None
         self._direct: dict[str, Any] = {}
+        self._ap_credentials: dict[str, str] | None = None
+        self._ap_confirmed: bool = False
+        self._wifi_result: dict[str, Any] = {}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         return self.async_show_menu(
@@ -136,6 +145,50 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     # ----------------------------------------------------------------- direct
     async def async_step_direct(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Prima tappa: CUID e collegamento di HA all'access point della cappa."""
+        if getattr(self, "_ap_credentials", None) is None:
+            return await self.async_step_direct_cuid()
+        if getattr(self, "_ap_confirmed", False):
+            return await self.async_step_direct_host(user_input)
+        return await self.async_step_direct_ap(user_input)
+
+    async def async_step_direct_cuid(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Il CUID serve a calcolare SSID e password dell'AP (come fa l'app)."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            cuid = (user_input.get(CONF_CUID) or "").strip().upper()
+            try:
+                ssid, password = ap_credentials(cuid)
+            except ElicaDirectError:
+                errors["base"] = "cuid_invalid"
+            else:
+                self._ap_credentials = {"cuid": cuid, "ssid": ssid, "password": password}
+                return await self.async_step_direct_ap()
+        return self.async_show_form(
+            step_id="direct_cuid",
+            data_schema=vol.Schema({vol.Required(CONF_CUID): str}),
+            errors=errors,
+        )
+
+    async def async_step_direct_ap(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Istruzioni: HA deve collegarsi all'AP della cappa con queste credenziali."""
+        info = self._ap_credentials
+        if user_input is not None:
+            self._ap_confirmed = True
+            return await self.async_step_direct_host()
+        return self.async_show_form(
+            step_id="direct_ap",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "ssid": info["ssid"],
+                "password": info["password"],
+                "comando": ap_join_command(info["cuid"]),
+            },
+        )
+
+    async def async_step_direct_host(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             host = user_input[CONF_HOST].strip() or DIRECT_HOST
@@ -175,6 +228,7 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         "model_name": base.description,
                         "unknown": unknown,
                         "codes": len(model),
+                        "cuid": (self._ap_credentials or {}).get("cuid"),
                     }
                     return await self.async_step_direct_choice()
 
@@ -294,6 +348,7 @@ class ElicaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 CONF_DATA_MODEL_IDX: info[CONF_DATA_MODEL_IDX],
                 CONF_REFIDS: info[CONF_REFIDS],
                 CONF_PRF: info[CONF_PRF],
+                CONF_CUID: info.get("cuid"),
             },
         )
 

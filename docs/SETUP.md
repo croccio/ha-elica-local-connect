@@ -117,8 +117,28 @@ raggiungere. Non usa internet e non passa dal cloud.
 ### 4.1 Mettere la cappa in Direct
 
 Dall'app Elica: rimuovi il prodotto e riaggiungilo scegliendo **Elica Direct**;
-oppure tieni premuto il **tasto Wi-Fi** della cappa (~3 s) finché il LED lampeggia
-e compare la rete `ELICA-xxxx`.
+oppure tieni premuto il **tasto Wi-Fi** della cappa (~3 s) finché il LED lampeggia.
+
+L'access point della cappa **non è aperto**: SSID e password si ricavano dal CUID
+(la stessa formula dell'app):
+
+```
+SSID     = "ELICA_" + primi 4 caratteri del CUID
+password = resto del CUID
+
+esempio: CUID A1B2C3D4E5F6
+         SSID     ELICA_A1B2
+         password C3D4E5F6
+```
+
+La configurazione in HA ti mostra questi valori e ti dà il comando pronto:
+
+```bash
+ha network update wlan0 --wifi-ssid "ELICA_A1B2" --wifi-psk "C3D4E5F6"
+```
+
+Un'integrazione **non può** cambiare la rete dell'host: il collegamento va fatto
+da *Impostazioni → Sistema → Rete* oppure con il comando qui sopra (HA OS).
 
 ### 4.2 Rendere raggiungibile `192.168.1.1`
 
@@ -182,7 +202,11 @@ Wi-Fi per ~3 secondi.
 
 1. *Impostazioni → Dispositivi e servizi → Aggiungi integrazione* → **Elica Connect**
 2. Scegli **Direct WiFi (AP 192.168.1.1)**
-3. Inserisci l'indirizzo raggiungibile da HA:
+3. Inserisci il **CUID**: la schermata successiva mostra SSID e password dell'AP con
+   il comando `ha network` già compilato
+4. Collega Home Assistant a quella rete, poi premi **Invia** per la verifica
+5. Se vuoi, configura subito la Wi-Fi di casa (vedi §4.4)
+6. Inserisci l'indirizzo raggiungibile da HA:
    - `192.168.1.1` se HA è sulla rete della cappa
    - l'IP/NAT del travel router negli altri casi
 4. L'integrazione legge `device_info` e `GET_STATUS` e mostra un riepilogo:

@@ -556,3 +556,31 @@ class WifiProvisioningTest(unittest.TestCase):
         payload = build_network_payload("Bar", "", "OPEN")
         self.assertEqual(payload["PWD"], "")
         self.assertEqual(payload["AUTH"], "OPEN")
+
+
+class AccessPointTest(unittest.TestCase):
+    """Credenziali dell'AP calcolate dal CUID, come fa l'app."""
+
+    def test_credenziali(self):
+        from custom_components.elica_connect.direct import ap_credentials
+
+        self.assertEqual(ap_credentials("A1B2C3D4E5F6"), ("ELICA_A1B2", "C3D4E5F6"))
+
+    def test_minuscole(self):
+        from custom_components.elica_connect.direct import ap_credentials
+
+        self.assertEqual(ap_credentials("a1b2c3d4e5f6"), ("ELICA_A1B2", "C3D4E5F6"))
+
+    def test_cuid_corto(self):
+        from custom_components.elica_connect.direct import ElicaDirectError, ap_credentials
+
+        with self.assertRaises(ElicaDirectError):
+            ap_credentials("ABC")
+
+    def test_comando_ha(self):
+        from custom_components.elica_connect.direct import ap_join_command
+
+        self.assertEqual(
+            ap_join_command("A1B2C3D4E5F6"),
+            'ha network update wlan0 --wifi-ssid "ELICA_A1B2" --wifi-psk "C3D4E5F6"',
+        )

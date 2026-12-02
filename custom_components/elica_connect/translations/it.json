@@ -57,6 +57,17 @@
       "direct_wifi_done": {
         "title": "Configurazione inviata",
         "description": "La cappa ha ricevuto le credenziali per **{ssid}**.\nStato riportato: `{stato}`.\n\nSe è `CLOUD_CONNECTED` la cappa è online nel cloud: chiudi qui e aggiungi l'integrazione con **Account Elica (cloud)**. Se resta `CONNECTED`, la cappa è sulla tua rete: trova il suo IP e usa la modalità Direct con quell'indirizzo."
+      },
+      "direct_cuid": {
+        "title": "Cappa in configurazione",
+        "description": "Inserisci il **CUID** della cappa (lo trovi sull'etichetta o nel QR code). Serve a calcolare SSID e password del suo access point, come fa l'app.",
+        "data": {
+          "cuid": "CUID"
+        }
+      },
+      "direct_ap": {
+        "title": "Collega Home Assistant alla cappa",
+        "description": "Metti la cappa in configurazione (tieni premuto il tasto Wi-Fi ~3 s) e collega Home Assistant a questa rete:\n\n- **SSID**: `{ssid}`\n- **Password**: `{password}`\n\nSe HA è Home Assistant OS e hai la console:\n`{comando}`\n\nPoi premi **Invia** per verificare che `192.168.1.1` risponda.\n\nNota: collegandoti all'AP della cappa perdi internet, a meno che l'host non abbia una seconda interfaccia."
       }
     },
     "error": {
@@ -70,7 +81,8 @@
       "wifi_ssid_missing": "Indica il nome della rete.",
       "wifi_scan_failed": "La cappa non ha restituito l'elenco delle reti: puoi inserire il nome a mano.",
       "wifi_wrong_password": "Password della rete rifiutata dalla cappa.",
-      "wifi_ssid_not_found": "La cappa non trova quella rete: controlla il nome (2,4 GHz)."
+      "wifi_ssid_not_found": "La cappa non trova quella rete: controlla il nome (2,4 GHz).",
+      "cuid_invalid": "CUID non valido: servono almeno 6 caratteri."
     },
     "abort": {
       "already_configured": "Account già configurato.",
