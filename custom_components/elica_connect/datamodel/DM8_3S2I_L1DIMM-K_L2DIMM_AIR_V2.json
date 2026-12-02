@@ -1,0 +1,170 @@
+{
+  "index": 1,
+  "description": "DM8_3S2I_L1DIMM-K_L2DIMM_AIR_V2",
+  "version": 2.0,
+  "fields": [
+    {
+      "key": "0x05",
+      "dbAttribute": "fault_warnings_main",
+      "range": {
+        "min": 0,
+        "max": 255
+      },
+      "values": null
+    },
+    {
+      "key": "0x0b",
+      "dbAttribute": "cooktop_type",
+      "range": null,
+      "values": {
+        "value": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "key": "0x2d",
+      "dbAttribute": "sensor_calibration",
+      "range": {
+        "min": 0,
+        "max": 255
+      },
+      "values": null
+    },
+    {
+      "key": "0x40",
+      "dbAttribute": "fan_mode1",
+      "range": null,
+      "values": {
+        "value": [
+          1,
+          4,
+          8,
+          16,
+          20,
+          24,
+          129
+        ]
+      }
+    },
+    {
+      "key": "0x44",
+      "dbAttribute": "fan_timeout1",
+      "range": {
+        "min": 0,
+        "max": 255
+      },
+      "values": null
+    },
+    {
+      "key": "0x45",
+      "dbAttribute": "fan_timeout2",
+      "range": {
+        "min": 0,
+        "max": 255
+      },
+      "values": null
+    },
+    {
+      "key": "0x47",
+      "dbAttribute": "remote_cmd",
+      "range": null,
+      "values": {
+        "value": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "key": "0x48",
+      "dbAttribute": "remote_enabled",
+      "range": null,
+      "values": {
+        "value": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "key": "0x60",
+      "dbAttribute": "cooktop_light_intensity",
+      "range": {
+        "min": 0,
+        "max": 100
+      },
+      "values": null
+    },
+    {
+      "key": "0x61",
+      "dbAttribute": "cooktop_light_color_temp",
+      "range": {
+        "min": 0,
+        "max": 100
+      },
+      "values": null
+    },
+    {
+      "key": "0x64",
+      "dbAttribute": "ambient_light_intensity",
+      "range": {
+        "min": 0,
+        "max": 100
+      },
+      "values": null
+    },
+    {
+      "key": "0x6e",
+      "dbAttribute": "fan_speed",
+      "range": {
+        "min": 0,
+        "max": 5
+      },
+      "values": null
+    },
+    {
+      "key": "0x70",
+      "dbAttribute": "virtual_airquality_index",
+      "range": {
+        "min": 0,
+        "max": 5
+      },
+      "values": null
+    },
+    {
+      "key": "0x80",
+      "dbAttribute": "grease_filter_lev",
+      "range": {
+        "min": 0,
+        "max": 100
+      },
+      "values": null
+    },
+    {
+      "key": "0x81",
+      "dbAttribute": "charcoal_filter_lev",
+      "range": {
+        "min": 0,
+        "max": 100
+      },
+      "values": null
+    },
+    {
+      "key": "0x83",
+      "dbAttribute": "filter_enabler",
+      "range": null,
+      "values": {
+        "value": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    }
+  ]
+}

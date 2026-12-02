@@ -1,0 +1,23 @@
+# analisi dell'APK (grandi, non necessari al progetto)
+decompiled/
+extracted/
+jadx.log
+*.apk
+
+# pacchetti
+*.zip
+*.tar.gz
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# sistema
+.DS_Store
+Thumbs.db
+
+# log e dati locali
+*.jsonl
+*.log

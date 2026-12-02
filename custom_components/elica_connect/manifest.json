@@ -1,0 +1,19 @@
+{
+  "domain": "elica_connect",
+  "name": "Elica Connect",
+  "codeowners": [
+    "@TUO_USERNAME_GITHUB"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/TUO_USERNAME_GITHUB/elica-connect-ha",
+  "integration_type": "hub",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/TUO_USERNAME_GITHUB/elica-connect-ha/issues",
+  "loggers": [
+    "custom_components.elica_connect"
+  ],
+  "requirements": [
+    "paho-mqtt>=1.6.1"
+  ],
+  "version": "1.0.0"
+}

@@ -1,0 +1,95 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Elica Connect",
+        "description": "Come vuoi collegare la cappa? Cloud Elica (funziona da remoto, tutti i modelli) oppure Direct WiFi (solo con Home Assistant sulla rete della cappa).",
+        "menu_options": {
+          "cloud": "Account Elica (cloud)",
+          "direct": "Direct WiFi (AP 192.168.1.1)"
+        }
+      },
+      "cloud": {
+        "title": "Account Elica",
+        "description": "Usa le stesse credenziali dell'app Elica Connect.",
+        "data": {
+          "email": "Email",
+          "password": "Password",
+          "app_uuid": "Identificativo app (opzionale)"
+        }
+      },
+      "cloud_devices": {
+        "title": "Scegli i device",
+        "description": "Device trovati nell'account: {count}. Inserisci gli id da gestire: {elenco}",
+        "data": {
+          "devices": "ID device"
+        }
+      },
+      "direct": {
+        "title": "Direct WiFi",
+        "description": "Inserisci l'indirizzo della cappa. Home Assistant deve essere connesso all'AP della cappa.",
+        "data": {
+          "host": "Indirizzo IP"
+        }
+      },
+      "direct_detected": {
+        "title": "Cappa riconosciuta",
+        "description": "Ho letto i dati dalla cappa:\n\n- CUID: `{device}`\n- PRF: `{prf}`\n- codici funzione letti: {codici}\n- schema più simile: **{modello}** (somiglianza {somiglianza})\n- codici non previsti dallo schema: {non_mappati}\n\nPremi **Invia** per salvare. Non serve nessuno script.\n\nSe in futuro una funzione non comparirà in Home Assistant, usa il pulsante **Salva dati di supporto** del dispositivo: crea un file con i codici letti e una notifica ti dice dove trovarlo."
+      }
+    },
+    "error": {
+      "invalid_auth": "Credenziali non valide.",
+      "cannot_connect": "Impossibile contattare il cloud Elica.",
+      "cannot_connect_direct": "Cappa non raggiungibile su quell'indirizzo.",
+      "no_devices": "Nessun device associato all'account.",
+      "unknown": "Errore imprevisto.",
+      "no_status": "La cappa ha risposto ma non ha restituito lo stato delle funzioni.",
+      "unauthorized_direct": "La cappa ha rifiutato la password di servizio: aggiorna l'integrazione (il modello potrebbe usare una password diversa)."
+    },
+    "abort": {
+      "already_configured": "Account già configurato."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni Elica Connect",
+        "data": {
+          "scan_interval": "Intervallo di aggiornamento (secondi)"
+        }
+      }
+    }
+  },
+  "services": {
+    "set_capability": {
+      "name": "Invia capability grezze",
+      "description": "Invia una o più capability al device come fa l'app."
+    },
+    "set_preset": {
+      "name": "Applica preset",
+      "description": "Avvia un preset salvato nell'account."
+    },
+    "set_timer": {
+      "name": "Timer ventola",
+      "description": "Imposta il timer di spegnimento della ventola."
+    },
+    "reset_filter": {
+      "name": "Reset filtro",
+      "description": "Azzera la saturazione di un filtro."
+    },
+    "set_auto_light_pause": {
+      "name": "Pausa luce automatica",
+      "description": "Finestra in cui la luce automatica non deve accendersi."
+    },
+    "save_support_data": {
+      "name": "Salva dati di supporto",
+      "description": "Crea un file JSON nella cartella di configurazione con le funzioni che la cappa espone (codici numerici, nessuna credenziale) e mostra una notifica con il percorso. Serve quando una funzione non appare in Home Assistant."
+    }
+  },
+  "issues": {
+    "data_model_dedotto": {
+      "title": "Modello della cappa non riconosciuto",
+      "description": "Home Assistant ha dedotto lo schema delle funzioni di **{device}** (CUID `{cuid}`, PRF `{prf}`) dai dati reali: **{modello}**.\n\nCodici riportati dalla cappa ma assenti da quello schema: `{codici}`. Le funzioni che usano quei codici restano senza entità.\n\nPer recuperare il dato vero ed estendere lo schema:\n1. collega il computer all'access point della cappa;\n2. esegui `{comando}`;\n3. apri una segnalazione (o invia il file) con quel JSON: contiene solo codici numerici, nessuna credenziale.\n\nLo stesso comando è elencato nella diagnostica dell'integrazione alla voce `data_model_recovery`."
+    }
+  }
+}

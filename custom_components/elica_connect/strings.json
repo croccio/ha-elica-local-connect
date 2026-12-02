@@ -1,0 +1,95 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Elica Connect",
+        "description": "Come vuoi collegare la cappa? Cloud Elica (funziona da remoto, tutti i modelli) oppure Direct WiFi (solo con Home Assistant sulla rete della cappa).",
+        "menu_options": {
+          "cloud": "Account Elica (cloud)",
+          "direct": "Direct WiFi (AP 192.168.1.1)"
+        }
+      },
+      "cloud": {
+        "title": "Account Elica",
+        "description": "Usa le stesse credenziali dell'app Elica Connect.",
+        "data": {
+          "email": "Email",
+          "password": "Password",
+          "app_uuid": "Identificativo app (opzionale)"
+        }
+      },
+      "cloud_devices": {
+        "title": "Scegli i device",
+        "description": "Device trovati nell'account: {count}. Inserisci gli id da gestire: {elenco}",
+        "data": {
+          "devices": "ID device"
+        }
+      },
+      "direct": {
+        "title": "Direct WiFi",
+        "description": "Inserisci l'indirizzo della cappa. Home Assistant deve essere connesso all'AP della cappa.",
+        "data": {
+          "host": "Indirizzo IP"
+        }
+      },
+      "direct_detected": {
+        "title": "Hood recognised",
+        "description": "Data read from the hood:\n\n- CUID: `{device}`\n- PRF: `{prf}`\n- capability codes read: {codici}\n- closest schema: **{modello}** (similarity {somiglianza})\n- codes not covered by the schema: {non_mappati}\n\nPress **Submit** to save. No scripts needed.\n\nIf a function is missing in Home Assistant later, use the device button **Save support data**: it writes a file with the observed codes and a notification tells you where to find it."
+      }
+    },
+    "error": {
+      "invalid_auth": "Credenziali non valide.",
+      "cannot_connect": "Impossibile contattare il cloud Elica.",
+      "cannot_connect_direct": "Cappa non raggiungibile su quell'indirizzo.",
+      "no_devices": "Nessun device associato all'account.",
+      "unknown": "Errore imprevisto.",
+      "no_status": "The hood answered but did not return any capability state.",
+      "unauthorized_direct": "The hood rejected the service password: update the integration (this model may use a different one)."
+    },
+    "abort": {
+      "already_configured": "Account già configurato."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni Elica Connect",
+        "data": {
+          "scan_interval": "Intervallo di aggiornamento (secondi)"
+        }
+      }
+    }
+  },
+  "services": {
+    "set_capability": {
+      "name": "Invia capability grezze",
+      "description": "Invia una o più capability al device come fa l'app."
+    },
+    "set_preset": {
+      "name": "Applica preset",
+      "description": "Avvia un preset salvato nell'account."
+    },
+    "set_timer": {
+      "name": "Timer ventola",
+      "description": "Imposta il timer di spegnimento della ventola."
+    },
+    "reset_filter": {
+      "name": "Reset filtro",
+      "description": "Azzera la saturazione di un filtro."
+    },
+    "set_auto_light_pause": {
+      "name": "Pausa luce automatica",
+      "description": "Finestra in cui la luce automatica non deve accendersi."
+    },
+    "save_support_data": {
+      "name": "Save support data",
+      "description": "Writes a JSON file in the configuration folder with the capabilities the hood reports (numeric codes only, no credentials) and shows a notification with the path. Use it when a function is missing in Home Assistant."
+    }
+  },
+  "issues": {
+    "data_model_dedotto": {
+      "title": "Elica hood model not recognised",
+      "description": "Home Assistant deduced the capability schema of **{device}** (CUID `{cuid}`, PRF `{prf}`) from the live data: **{modello}**.\n\nCodes reported by the hood but missing from that schema: `{codici}`. Functions using those codes have no entities.\n\nTo retrieve the real data and get the schema extended:\n1. connect the computer to the hood's Wi-Fi access point;\n2. run `{comando}`;\n3. open an issue (or send the file) with that JSON: it contains only numeric capability codes, no credentials.\n\nThe same command is listed in the integration diagnostics under `data_model_recovery`."
+    }
+  }
+}

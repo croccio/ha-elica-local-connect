@@ -1,0 +1,165 @@
+# Pubblicare il progetto su GitHub e HACS
+
+Questa guida porta il progetto da cartella locale a integrazione installabile da
+HACS. Tutto ciò che serve è già nel repository; restano da fare solo i passaggi
+GitHub.
+
+---
+
+## 1. Cosa è già pronto
+
+```
+.
+├── custom_components/elica_connect/     integrazione (con brand/ e translations/)
+├── docs/                                SETUP.md, endpoints.md, protocol.md
+├── tests/                               test senza Home Assistant
+├── tools/                               elica_cli.py, make_icons.py, datamodel_map.py
+├── .github/workflows/validate.yml       HACS action + hassfest
+├── .gitignore                           esclude APK, decompiled/, log, zip
+├── hacs.json                            metadati per HACS
+├── LICENSE                              MIT
+└── README.md
+```
+
+Icone brand presenti in `custom_components/elica_connect/brand/`:
+
+| File | Dimensioni | Uso |
+|---|---|---|
+| `icon.png` | 256×256 | icona dell'integrazione |
+| `icon@2x.png` | 512×512 | versione retina |
+| `logo.png` | 512×256 | logo orizzontale |
+| `logo@2x.png` | 1024×512 | logo retina |
+
+Si rigenerano con `python3 tools/make_icons.py` (nessuna dipendenza esterna).
+
+---
+
+## 2. Sostituisci il segnaposto
+
+In `custom_components/elica_connect/manifest.json` c'è `TUO_USERNAME_GITHUB` in
+tre punti: `codeowners`, `documentation`, `issue_tracker`.
+
+```bash
+# esempio: username "mario-rossi", repo "elica-connect-ha"
+sed -i '' 's/TUO_USERNAME_GITHUB/mario-rossi/g' custom_components/elica_connect/manifest.json
+```
+
+Su Linux usa `sed -i` senza `''`. Verifica:
+
+```bash
+grep -n "github.com" custom_components/elica_connect/manifest.json
+```
+
+---
+
+## 3. Crea il repository e carica il codice
+
+Crea un repository **pubblico** su GitHub chiamato, per esempio,
+`elica-connect-ha` (niente README automatico: il nostro c'è già).
+
+```bash
+cd "percorso/della/cartella"
+
+git init -b main
+git add .
+git commit -m "Elica Connect: integrazione Home Assistant per cappe Elica"
+git remote add origin git@github.com:TUO_USERNAME_GITHUB/elica-connect-ha.git
+git push -u origin main
+```
+
+Cosa finisce su GitHub: solo il codice (`.gitignore` esclude `*.apk`,
+`decompiled/`, `extracted/`, `*.zip`, log e `__pycache__`). Controlla prima di
+pubblicare:
+
+```bash
+git status --short | head -30
+git ls-files | wc -l        # atteso: poche decine di file
+```
+
+Sulla pagina del repository aggiungi descrizione e topics:
+`home-assistant`, `hacs`, `elica`, `cappe`, `iot`.
+
+---
+
+## 4. Crea la prima release (serve a HACS)
+
+La versione in `manifest.json` deve corrispondere al tag.
+
+```bash
+# manifest.json: "version": "1.0.0"
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Poi su GitHub: **Releases → Draft a new release** → tag `v1.0.0` → titolo
+`1.0.0` → descrizione (cloud + Direct, entità, note) → **Publish release**.
+
+Con `"zip_release": false` in `hacs.json`, HACS scarica il repository al tag:
+non serve allegare zip.
+
+---
+
+## 5. Installazione via HACS (custom repository)
+
+1. HACS → **Integrazioni**
+2. menu ⋮ → **Custom repositories**
+3. URL: `https://github.com/TUO_USERNAME_GITHUB/elica-connect-ha`
+4. Categoria: **Integration** → Aggiungi
+5. Cerca **Elica Connect** → **Download**
+6. Riavvia Home Assistant
+7. *Impostazioni → Dispositivi e servizi → Aggiungi integrazione → Elica Connect*
+   e segui `docs/SETUP.md`
+
+---
+
+## 6. Entrare nello store HACS predefinito
+
+Requisiti (tutti già soddisfatti tranne i primi due, che dipendono da GitHub):
+
+- repository **pubblico** con almeno una release;
+- `hacs.json` valido (presente);
+- `manifest.json` con `version`, `codeowners`, `documentation`, `issue_tracker`;
+- icone brand in `custom_components/elica_connect/brand/`;
+- README con istruzioni;
+- licenza;
+- workflow **Validate** verde (HACS action + hassfest).
+
+Passi:
+
+1. Verifica che l'action sia verde: scheda **Actions** del repository.
+2. Fai una PR su <https://github.com/hacs/default> aggiungendo una riga al file
+   `integration`, in ordine alfabetico:
+   ```
+   TUO_USERNAME_GITHUB/elica-connect-ha
+   ```
+3. Attendi la review. Se l'action HACS segnala problemi, il log dice esattamente
+   cosa manca.
+
+---
+
+## 7. Aggiornamenti successivi
+
+1. Modifica il codice.
+2. Aggiorna `"version"` in `manifest.json` (es. `1.0.1`).
+3. Commit, tag e release:
+   ```bash
+   git add -A && git commit -m "Fix: ..."
+   git tag v1.0.1 && git push origin main --tags
+   ```
+4. Crea la release su GitHub con lo stesso tag.
+
+HACS mostrerà l'aggiornamento agli utenti.
+
+---
+
+## 8. Controlli prima di pubblicare
+
+```bash
+python3 -m unittest discover -s tests -v      # 50 test
+python3 -m py_compile custom_components/elica_connect/*.py tools/*.py
+python3 -c "import json,glob;[json.load(open(p)) for p in glob.glob('custom_components/elica_connect/**/*.json',recursive=True)]"
+grep -rn "TUO_USERNAME_GITHUB" . --include="*.json" --include="*.md" | grep -v PUBLISH.md
+```
+
+L'ultimo comando non deve stampare nulla: significa che non sono rimasti
+segnaposto.

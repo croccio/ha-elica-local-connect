@@ -1,0 +1,107 @@
+set_capability:
+  name: Invia capability grezze
+  description: >-
+    Invia direttamente una o più capability al device, come fa l'app.
+    Utile per funzioni non ancora mappate su un'entità.
+  fields:
+    device:
+      name: Device
+      description: Nome, id o cuid della cappa.
+      required: true
+      example: "Cucina"
+      selector:
+        text:
+    capabilities:
+      name: Capability
+      description: Mappa codice -> valore (es. 64=1, 110=2, 96=80).
+      required: true
+      example: {"64": 1, "110": 2}
+      selector:
+        object:
+
+set_preset:
+  name: Applica preset
+  description: Avvia un preset salvato nell'account (gli stessi dell'app).
+  fields:
+    device:
+      name: Device
+      required: true
+      selector:
+        text:
+    preset:
+      name: Preset
+      description: Nome o id del preset.
+      required: true
+      selector:
+        text:
+
+set_timer:
+  name: Timer ventola
+  description: Imposta il timer di spegnimento della ventola in minuti.
+  fields:
+    device:
+      name: Device
+      required: true
+      selector:
+        text:
+    minutes:
+      name: Minuti
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 1440
+          unit_of_measurement: min
+
+reset_filter:
+  name: Reset filtro
+  description: Azzera la saturazione di un filtro.
+  fields:
+    device:
+      name: Device
+      required: true
+      selector:
+        text:
+    filter_id:
+      name: ID filtro
+      required: true
+      selector:
+        number:
+          min: 0
+          mode: box
+
+set_auto_light_pause:
+  name: Pausa luce automatica
+  description: Finestra in cui la luce automatica non deve accendersi.
+  fields:
+    device:
+      name: Device
+      required: true
+      selector:
+        text:
+    start:
+      name: Inizio
+      required: true
+      example: "23:00"
+      selector:
+        text:
+    end:
+      name: Fine
+      required: true
+      example: "06:00"
+      selector:
+        text:
+
+save_support_data:
+  name: Salva dati di supporto
+  description: >-
+    Crea un file JSON nella cartella di configurazione con le funzioni che la
+    cappa espone (codici numerici) e mostra una notifica con il percorso.
+    Serve quando una funzione non appare in Home Assistant.
+  fields:
+    device:
+      name: Device
+      description: Opzionale, limita il file a un solo device.
+      required: false
+      selector:
+        text:
